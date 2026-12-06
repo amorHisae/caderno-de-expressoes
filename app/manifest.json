@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Caderno de Expressões",
+  "short_name": "Caderno",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#285c48",
+  "icons": [{ "src": "./icon.png", "sizes": "192x192", "type": "image/png" }]
+}

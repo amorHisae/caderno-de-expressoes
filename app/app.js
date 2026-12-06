@@ -1,0 +1,251 @@
+import { openLibrary, readEntries, saveEntries, deleteEntry, createCSV, parseCSV } from './data.js';
+import { createPlayer, makeQueue } from './player.js';
+
+const byId = id => document.getElementById(id);
+const editor = byId('editor');
+const form = byId('entry-form');
+const saveButton = byId('save');
+const playerStatus = byId('player-status');
+const currentTranslation = byId('current-translation');
+const showTranslation = byId('show-translation');
+const settings = ['review-group', 'order', 'languages', 'speed', 'repeat', 'gap'];
+let database;
+let entries = [];
+let editing;
+let busy = false;
+let playbackState = 'idle';
+let currentItem;
+
+function updateTranslation() {
+  const translation = currentItem?.entry.japanese || '';
+  currentTranslation.textContent = translation;
+  currentTranslation.hidden = !showTranslation.checked || !translation;
+}
+
+function renderPlayer(state, item, message) {
+  playbackState = state;
+  currentItem = item;
+  const active = state === 'playing' || state === 'loading';
+  const paused = state === 'paused';
+  byId('play').disabled = !database || active;
+  byId('play').textContent = paused ? '再開' : '再生';
+  byId('pause').disabled = !active;
+  byId('stop').disabled = !active && !paused;
+  for (const id of settings) byId(id).disabled = active || paused;
+  const label = state === 'paused' ? '一時停止中' : state === 'loading' ? '読み込み中' : item?.label;
+  playerStatus.textContent = item ? label + ' · ' + item.entry.portuguese : message;
+  updateTranslation();
+}
+
+const player = createPlayer(byId('audio'), renderPlayer);
+
+function entriesForGroup(id) {
+  const group = byId(id).value;
+  return group ? entries.filter(entry => entry.group === group) : entries;
+}
+
+function updateGroups() {
+  const groups = [...new Set(entries.map(entry => entry.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
+  for (const id of ['review-group', 'list-group']) {
+    const select = byId(id);
+    const previous = select.value;
+    select.replaceChildren(new Option('すべてのグループ', ''));
+    for (const name of groups) select.add(new Option(name, name));
+    select.value = groups.includes(previous) ? previous : '';
+  }
+  byId('group-names').replaceChildren(...groups.map(name => new Option(name, name)));
+}
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function renderEntries() {
+  const visible = entriesForGroup('list-group');
+  const list = byId('entries');
+  list.replaceChildren();
+  byId('count').textContent = visible.length + '件';
+  byId('empty').hidden = visible.length > 0;
+  byId('empty').textContent = entries.length ? 'このグループに表現がありません。' : '表現を保存すると、ここに表示されます。';
+  for (const entry of visible) {
+    const row = element('li', '', 'entry');
+    const expression = element('p', entry.portuguese);
+    expression.lang = 'pt-BR';
+    row.append(expression);
+    if (showTranslation.checked && entry.japanese) row.append(element('p', entry.japanese));
+    const audio = entry.ptAudio ? (entry.jaAudio ? 'ポルトガル語・日本語 MP3あり' : 'ポルトガル語 MP3あり') : 'ポルトガル語 MP3未添付';
+    row.append(element('p', [entry.group, audio].filter(Boolean).join(' · '), 'muted'));
+    const actions = element('div', '', 'actions');
+    for (const [label, action] of [['編集', () => openEditor(entry)], ['削除', () => remove(entry)]]) {
+      const button = element('button', label);
+      button.type = 'button';
+      button.setAttribute('aria-label', label + ' · ' + entry.portuguese);
+      button.addEventListener('click', action);
+      actions.append(button);
+    }
+    row.append(actions);
+    list.append(row);
+  }
+}
+
+async function refresh() {
+  entries = await readEntries(database);
+  updateGroups();
+  renderEntries();
+}
+
+function openEditor(entry) {
+  if (busy) return;
+  editing = entry;
+  form.reset();
+  byId('editor-title').textContent = entry ? '表現を編集' : '表現を追加';
+  byId('editor-status').textContent = '';
+  byId('pt').value = entry?.portuguese || '';
+  byId('ja').value = entry?.japanese || '';
+  byId('group').value = entry?.group || '';
+  for (const code of ['pt', 'ja']) {
+    const audio = entry?.[code + 'Audio'];
+    byId(code + '-attached').textContent = audio ? '保存済み · ' + audio.name : '';
+    byId(code + '-remove-label').hidden = !audio;
+  }
+  editor.showModal();
+  byId('pt').focus();
+}
+
+function attachment(code) {
+  const file = byId(code + '-file').files[0];
+  if (file) {
+    if (!file.size || !(/\.mp3$/i.test(file.name) || file.type === 'audio/mpeg')) {
+      throw new Error('空でないMP3ファイルを選んでください。');
+    }
+    return file;
+  }
+  return byId(code + '-remove').checked ? undefined : editing?.[code + 'Audio'];
+}
+
+function report(message) {
+  byId('library-status').textContent = message;
+}
+
+async function remove(entry) {
+  if (busy || !window.confirm('「' + entry.portuguese + '」と添付したMP3を削除しますか？')) return;
+  busy = true;
+  try {
+    await deleteEntry(database, entry.id);
+    await refresh();
+    report('表現を削除しました。');
+    byId('new').focus();
+  } catch (error) {
+    report('削除に失敗しました。' + error.message);
+  } finally {
+    busy = false;
+  }
+}
+
+byId('new').addEventListener('click', () => openEditor());
+byId('cancel').addEventListener('click', () => { if (!busy) editor.close(); });
+editor.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  saveButton.disabled = true;
+  try {
+    const portuguese = byId('pt').value.trim();
+    if (!portuguese) throw new Error('ポルトガル語の表現を入力してください。');
+    const entry = {
+      portuguese,
+      japanese: byId('ja').value.trim(),
+      group: byId('group').value.trim(),
+      ptAudio: attachment('pt'),
+      jaAudio: attachment('ja'),
+    };
+    if (editing) entry.id = editing.id;
+    await saveEntries(database, [entry]);
+    await refresh();
+    editor.close();
+    report('表現を保存しました。');
+    byId('new').focus();
+  } catch (error) {
+    byId('editor-status').textContent = '保存に失敗しました。' + error.message;
+  } finally {
+    saveButton.disabled = false;
+    busy = false;
+  }
+});
+
+byId('list-group').addEventListener('change', renderEntries);
+showTranslation.addEventListener('change', () => {
+  renderEntries();
+  updateTranslation();
+});
+byId('play').addEventListener('click', () => {
+  if (playbackState === 'paused') {
+    player.resume();
+    return;
+  }
+  if (!byId('repeat').reportValidity() || !byId('gap').reportValidity()) return;
+  player.start(makeQueue(entriesForGroup('review-group'), {
+    random: byId('order').value === 'random',
+    both: byId('languages').value === 'both',
+    rate: Number(byId('speed').value),
+    repeat: byId('repeat').valueAsNumber,
+    gap: byId('gap').valueAsNumber,
+  }));
+});
+byId('pause').addEventListener('click', player.pause);
+byId('stop').addEventListener('click', player.stop);
+
+const csvFile = byId('csv-file');
+byId('import').addEventListener('click', () => { if (!busy) csvFile.click(); });
+csvFile.addEventListener('change', async () => {
+  const file = csvFile.files[0];
+  csvFile.value = '';
+  if (!file || busy) return;
+  busy = true;
+  byId('import').disabled = true;
+  try {
+    const imported = parseCSV(await file.text());
+    await saveEntries(database, imported);
+    await refresh();
+    report(imported.length + '件の表現を追加しました。');
+  } catch (error) {
+    report('CSVの読み込みに失敗しました。' + error.message);
+  } finally {
+    byId('import').disabled = false;
+    busy = false;
+  }
+});
+
+byId('export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([createCSV(entries)], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'caderno-expressoes.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
+
+async function initialize() {
+  try {
+    database = await openLibrary();
+    await refresh();
+    for (const id of ['new', 'play', 'import', 'export']) byId(id).disabled = false;
+  } catch (error) {
+    database = undefined;
+    report('端末の保存領域を開けませんでした。' + error.message);
+    byId('library-status').focus();
+  }
+}
+
+void initialize();
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(error => {
+    console.warn('Service Worker registration failed:', error);
+  });
+}

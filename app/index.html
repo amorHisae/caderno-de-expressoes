@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#285c48">
+  <title>Caderno de Expressões</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 lang="pt-BR">Caderno de Expressões</h1>
+      <p>ブラジルポルトガル語の表現ノート</p>
+    </header>
+    <section aria-labelledby="review-title">
+      <h2 id="review-title">耳で復習</h2>
+      <div class="settings">
+        <label>グループ<select id="review-group"><option value="">すべてのグループ</option></select></label>
+        <label>順番<select id="order"><option value="ordered">登録順</option><option value="random">ランダム</option></select></label>
+        <label>読み上げ言語<select id="languages"><option value="pt">ポルトガル語のみ</option><option value="both">ポルトガル語 → 日本語</option></select></label>
+        <label>再生速度<select id="speed"><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1.0倍</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2.0倍</option></select></label>
+        <label>繰り返し（回）<input id="repeat" type="number" min="1" max="20" step="1" value="1" required></label>
+        <label>音声の間隔（秒）<input id="gap" type="number" min="0" max="10" step="0.5" value="1" required></label>
+      </div>
+      <div class="playing"><p id="player-status" role="status">待機中</p><p id="current-translation" hidden></p></div>
+      <div class="actions player-actions">
+        <button id="play" class="primary" type="button" disabled>再生</button>
+        <button id="pause" type="button" disabled>一時停止</button>
+        <button id="stop" type="button" disabled>停止</button>
+      </div>
+      <audio id="audio" preload="none"></audio>
+    </section>
+    <section aria-labelledby="library-title">
+      <div class="section-heading">
+        <h2 id="library-title">表現ノート <span id="count"></span></h2>
+        <button id="new" class="primary" type="button" disabled>表現を追加</button>
+      </div>
+      <div class="library-options">
+        <label>表示するグループ<select id="list-group"><option value="">すべてのグループ</option></select></label>
+        <label class="check"><input id="show-translation" type="checkbox" checked>日本語訳を表示</label>
+      </div>
+      <ul id="entries"></ul>
+      <p id="empty" class="muted">表現を保存すると、ここに表示されます。</p>
+    </section>
+    <section aria-labelledby="csv-title">
+      <h2 id="csv-title">CSV</h2>
+      <p class="muted">ポルトガル語・日本語訳・グループを読み込み・書き出しできます。MP3は添付した端末のブラウザに保存されます。</p>
+      <div class="actions">
+        <button id="import" type="button" disabled>読み込み</button>
+        <button id="export" type="button" disabled>書き出し</button>
+        <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+      </div>
+      <p id="library-status" role="status" tabindex="-1"></p>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="entry-form">
+      <div class="section-heading"><h2 id="editor-title">表現を追加</h2><button id="cancel" type="button">閉じる</button></div>
+      <label>ポルトガル語<textarea id="pt" rows="2" required lang="pt-BR"></textarea></label>
+      <label>日本語訳<textarea id="ja" rows="2"></textarea></label>
+      <label>グループ<input id="group" list="group-names" placeholder="例：日常会話"><datalist id="group-names"></datalist></label>
+      <label>ポルトガル語のMP3<input id="pt-file" type="file" accept=".mp3,audio/mpeg"></label>
+      <p id="pt-attached" class="muted attachment"></p>
+      <label id="pt-remove-label" class="check" hidden><input id="pt-remove" type="checkbox">保存済みのポルトガル語音声を外す</label>
+      <label>日本語のMP3<input id="ja-file" type="file" accept=".mp3,audio/mpeg"></label>
+      <p id="ja-attached" class="muted attachment"></p>
+      <label id="ja-remove-label" class="check" hidden><input id="ja-remove" type="checkbox">保存済みの日本語音声を外す</label>
+      <p id="editor-status" role="status"></p>
+      <button id="save" class="primary" type="submit">保存</button>
+    </form>
+  </dialog>
+</body>
+</html>
