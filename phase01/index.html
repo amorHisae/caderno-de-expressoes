@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#285c48">
+  <title>Caderno de Expressões | Phase 0.1</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="version">Phase 0.1 / Ver.0.0.2</p>
+      <h1 lang="pt-BR">Caderno de Expressões</h1>
+      <p>iPhone 音声再生検証</p>
+    </header>
+    <section aria-labelledby="player-title">
+      <h2 id="player-title">音声プレーヤー</h2>
+      <label for="mode">再生方式</label>
+      <select id="mode">
+        <option value="C">方式 C｜単一ファイル</option>
+        <option value="D">方式 D｜3ファイルを20周</option>
+        <option value="E">方式 E｜ループ再生</option>
+      </select>
+      <p id="mode-detail" class="muted"></p>
+      <div class="track">
+        <div class="row"><strong id="filename"></strong><span id="status" role="status">待機中</span></div>
+        <progress id="progress" aria-label="再生位置" value="0" max="1"></progress>
+        <div class="row muted"><span id="position">0:00 / --:--</span><span id="cycle"></span></div>
+      </div>
+      <div class="controls">
+        <button id="play" class="primary" type="button">再生</button>
+        <button id="pause" type="button" disabled>一時停止</button>
+        <button id="stop" type="button" disabled>停止</button>
+      </div>
+      <div class="rate">
+        <div class="row"><label for="speed">再生速度</label><output id="speed-value" for="speed">1.0 倍</output></div>
+        <input id="speed" type="range" min="0.5" max="2" step="0.1" value="1">
+        <div class="row muted"><span>0.5 倍</span><span>2.0 倍</span></div>
+      </div>
+      <audio id="audio" preload="none"></audio>
+    </section>
+    <section aria-labelledby="log-title">
+      <div class="row log-heading">
+        <h2 id="log-title">検証ログ</h2>
+        <button id="copy" type="button">ログをコピー</button>
+      </div>
+      <p id="environment" class="muted"></p>
+      <pre id="log" tabindex="0" aria-label="時刻付き検証ログ"></pre>
+      <p id="copy-status" role="status"></p>
+    </section>
+    <footer>
+      <p>再生後に画面をロックするか、別のアプリに切り替えてください。復帰後、聞こえた音とログを照合できます。</p>
+      <p>検証用のテスト音を使用しています。発音学習用の教材ではありません。</p>
+    </footer>
+  </main>
+</body>
+</html>
