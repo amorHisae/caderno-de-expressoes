@@ -102,3 +102,72 @@ export function parseCSV(source) {
     return [{ portuguese: row[0].trim(), japanese: row[1].trim(), group: row[2].trim() }];
   });
 }
+
+const audioPackFormat = 'caderno-audio-v1';
+const audioFields = [['ptMp3', 'ptAudio', 'portugues.mp3'], ['jaMp3', 'jaAudio', 'japones.mp3']];
+
+function decodeMp3(encoded, name) {
+  if (typeof encoded !== 'string') throw new Error('MP3のデータがありません。');
+  const binary = atob(encoded);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  const hasTag = binary.startsWith('ID3');
+  const hasFrameSync = bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0;
+  if (bytes.length < 10 || (!hasTag && !hasFrameSync)) throw new Error('MP3の形式を確認してください。');
+  return new File([bytes], name, { type: 'audio/mpeg' });
+}
+
+export function parseAudioPack(source) {
+  const pack = JSON.parse(source.replace(/^\uFEFF/, ''));
+  if (pack?.format !== audioPackFormat || !Array.isArray(pack.entries) || !pack.entries.length) {
+    throw new Error('Cadernoの音声付きファイルを選んでください。');
+  }
+
+  return pack.entries.map((row, index) => {
+    if (!row || columns.some(key => typeof row[key] !== 'string') || !row.portuguese.trim()) {
+      throw new Error((index + 1) + '件目の表現データが不正です。');
+    }
+    const entry = Object.fromEntries(columns.map(key => [key, row[key].trim()]));
+    for (const [key, field, name] of audioFields) {
+      if (key === 'ptMp3' || row[key] !== undefined) entry[field] = decodeMp3(row[key], name);
+    }
+    return entry;
+  });
+}
+
+function entryKey(entry) {
+  return JSON.stringify(columns.map(column => entry[column]));
+}
+
+export function mergeAudioPack(database, imported) {
+  const counts = { added: 0, updated: 0 };
+  return transaction(database, 'readwrite', store => {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const entries = new Map(request.result.map(entry => [entryKey(entry), entry]));
+      const changed = new Map();
+      for (const entry of imported) {
+        const key = entryKey(entry);
+        const existing = entries.get(key);
+        if (!existing) {
+          counts.added++;
+          changed.set(key, entry);
+          entries.set(key, entry);
+          continue;
+        }
+
+        let attached = false;
+        for (const [, field] of audioFields) {
+          if (!existing[field] && entry[field]) {
+            existing[field] = entry[field];
+            attached = true;
+          }
+        }
+        if (attached && !changed.has(key)) {
+          counts.updated++;
+          changed.set(key, existing);
+        }
+      }
+      for (const entry of changed.values()) store.put(entry);
+    };
+  }).then(() => counts);
+}

@@ -43,7 +43,8 @@ button:disabled { opacity: .55; cursor: default; }
 .entry .actions { margin-top: 7px; }
 #entry-form > label { margin-top: 12px; }
 #entry-form > .attachment { margin: 4px 0 0; overflow-wrap: anywhere; }
-#library-status:empty, #editor-status:empty, .attachment:empty { display: none; }
+#pack-status:empty, #library-status:empty, #editor-status:empty, .attachment:empty { display: none; }
 @media (max-width: 365px) {
   .library-options { grid-template-columns: 1fr; }
 }
+#pack-title + p + .actions a { color: var(--green); padding-block: 8px; }

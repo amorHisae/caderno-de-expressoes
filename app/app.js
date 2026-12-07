@@ -1,4 +1,4 @@
-import { openLibrary, readEntries, saveEntries, deleteEntry, createCSV, parseCSV } from './data.js';
+import { openLibrary, readEntries, saveEntries, deleteEntry, createCSV, parseCSV, parseAudioPack, mergeAudioPack } from './data.js';
 import { createPlayer, makeQueue } from './player.js';
 
 const byId = id => document.getElementById(id);
@@ -220,6 +220,30 @@ csvFile.addEventListener('change', async () => {
   }
 });
 
+const packFile = byId('pack-file');
+const packButton = byId('import-pack');
+packButton.addEventListener('click', () => { if (!busy) packFile.click(); });
+packFile.addEventListener('change', async () => {
+  const file = packFile.files[0];
+  packFile.value = '';
+  if (!file || busy) return;
+  const status = byId('pack-status');
+  busy = true;
+  packButton.disabled = true;
+  status.textContent = '音声付きデータを読み込んでいます。';
+  try {
+    const imported = parseAudioPack(await file.text());
+    const { added, updated } = await mergeAudioPack(database, imported);
+    await refresh();
+    status.textContent = added + '件を追加し、' + updated + '件の既存の表現に音声を添付しました。';
+  } catch (error) {
+    status.textContent = '読み込みに失敗しました。' + error.message;
+  } finally {
+    packButton.disabled = false;
+    busy = false;
+  }
+});
+
 byId('export').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([createCSV(entries)], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
@@ -235,7 +259,7 @@ async function initialize() {
   try {
     database = await openLibrary();
     await refresh();
-    for (const id of ['new', 'play', 'import', 'export']) byId(id).disabled = false;
+    for (const id of ['new', 'play', 'import', 'export', 'import-pack']) byId(id).disabled = false;
   } catch (error) {
     database = undefined;
     report('端末の保存領域を開けませんでした。' + error.message);

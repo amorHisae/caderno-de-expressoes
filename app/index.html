@@ -46,6 +46,16 @@
       <ul id="entries"></ul>
       <p id="empty" class="muted">表現を保存すると、ここに表示されます。</p>
     </section>
+    <section aria-labelledby="pack-title">
+      <h2 id="pack-title">音声付きデータ</h2>
+      <p class="muted">表現とMP3を一度に取り込みます。同じ表現の保存済み音声はそのまま使います。</p>
+      <div class="actions">
+        <button id="import-pack" type="button" disabled>音声付きファイルを読み込み</button>
+        <a href="./morning.caderno.json" download>朝の支度のサンプルをダウンロード</a>
+        <input id="pack-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="pack-status" role="status"></p>
+    </section>
     <section aria-labelledby="csv-title">
       <h2 id="csv-title">CSV</h2>
       <p class="muted">ポルトガル語・日本語訳・グループを読み込み・書き出しできます。MP3は添付した端末のブラウザに保存されます。</p>
