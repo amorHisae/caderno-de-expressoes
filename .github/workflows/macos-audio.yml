@@ -7,6 +7,11 @@ on:
       - 'tools/generate_audio_pack.py'
       - '.github/workflows/macos-audio.yml'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish Caderno Audio 1.0.0 to GitHub Releases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,8 +19,10 @@ permissions:
 jobs:
   build:
     runs-on: macos-15-intel
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build universal app
         run: bash tools/macos/build.sh "$RUNNER_TEMP/caderno-build"
       - name: Verify the application bundle
@@ -24,8 +31,16 @@ jobs:
           plutil -lint "$app/Contents/Info.plist"
           xcrun lipo "$app/Contents/MacOS/CadernoAudio" -verify_arch arm64 x86_64
           cmp tools/generate_audio_pack.py "$app/Contents/Resources/generate_audio_pack.py"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Caderno-Audio-macOS
           path: ${{ runner.temp }}/caderno-build/Caderno-Audio-macOS.zip
           if-no-files-found: error
+      - name: Publish verified ZIP
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create caderno-audio-macos-v1.0.0 "$RUNNER_TEMP/caderno-build/Caderno-Audio-macOS.zip" \
+            --target "$GITHUB_SHA" --title "Caderno Audio for macOS 1.0.0" \
+            --notes-file tools/macos/release-notes.md --latest=false
