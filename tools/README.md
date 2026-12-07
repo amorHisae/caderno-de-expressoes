@@ -15,3 +15,18 @@
 音声名はMacで利用できるものに変更できます。CSVに日本語訳が空欄の行があれば、ポルトガル語のMP3だけ生成します。生成処理はMacの中で完結します。アプリではポルトガル語・日本語訳・グループがすべて同じ表現に音声を紐付け、未添付の音声だけ追加します。
 
 公開ページの「朝の支度」サンプルは、取り込み確認用にLinuxで作成した仮音声です。ブラジルポルトガル語は[PiperのFaber](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR/faber/medium)、日本語は[Open JTalk](https://open-jtalk.sourceforge.net/)を使用しました。
+
+## GoogleのLedaとLaomedeiaで比較する
+
+[Google Cloud CLI](https://cloud.google.com/sdk/docs/install)をMacで使います。請求先を紐付け、Cloud Text-to-Speech APIを有効にしたプロジェクトと、そのプロジェクトを利用できるGoogleアカウントが必要です。試す前に[料金と無料枠](https://cloud.google.com/text-to-speech/pricing?hl=ja)を確認してください。
+
+1. Macで `gcloud auth application-default login` を実行してログインします。
+2. リポジトリのフォルダで、`YOUR_PROJECT_ID` をプロジェクトIDに置き換えて実行します。
+
+   ```sh
+   python3 tools/generate_audio_pack.py tools/morning-google.csv morning-google.caderno.json --google-project YOUR_PROJECT_ID
+   ```
+
+指定した3件の日葡テキストをGoogle Cloudに送り、6本のMP3を1つのJSONにまとめます。ポルトガル語は `pt-BR-Chirp3-HD-Laomedeia`、日本語は `ja-JP-Chirp3-HD-Leda` を使います。認証情報はMac側に残ります。
+
+JSONをiPhoneで取り込むと、**朝の支度（Google）** が追加されます。元の **朝の支度** と交互に選ぶと、同じ文で聞き比べできます。
