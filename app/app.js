@@ -3,6 +3,9 @@ import { createPlayer, makeQueue } from './player.js';
 
 const byId = id => document.getElementById(id);
 const editor = byId('editor');
+const flashcard = byId('flashcard');
+const cardAnswer = byId('card-answer');
+const repetitions = byId('card-repeat');
 const form = byId('entry-form');
 const saveButton = byId('save');
 const playerStatus = byId('player-status');
@@ -15,6 +18,8 @@ let editing;
 let busy = false;
 let playbackState = 'idle';
 let currentItem;
+let cardEntries = [];
+let cardIndex = 0;
 
 function updateTranslation() {
   const translation = currentItem?.entry.japanese || '';
@@ -27,6 +32,12 @@ function renderPlayer(state, item, message) {
   currentItem = item;
   const active = state === 'playing' || state === 'loading';
   const paused = state === 'paused';
+  if (flashcard.open) {
+    const text = state === 'loading' ? '読み込み中' : state === 'playing' ? item.label + 'を再生中' : paused ? '一時停止中' : message;
+    byId('card-status').textContent = text;
+    renderCardControls();
+    return;
+  }
   byId('play').disabled = !database || active;
   byId('play').textContent = paused ? '再開' : '再生';
   byId('pause').disabled = !active;
@@ -68,6 +79,7 @@ function renderEntries() {
   const list = byId('entries');
   list.replaceChildren();
   byId('count').textContent = visible.length + '件';
+  byId('open-cards').disabled = !visible.length;
   byId('empty').hidden = visible.length > 0;
   byId('empty').textContent = entries.length ? 'このグループに表現がありません。' : '表現を追加するか、ファイルを取り込むとここに並びます。';
   for (const entry of visible) {
@@ -79,7 +91,11 @@ function renderEntries() {
     const audio = entry.ptAudio ? (entry.jaAudio ? 'ポルトガル語・日本語 MP3あり' : 'ポルトガル語 MP3あり') : 'ポルトガル語 MP3未添付';
     row.append(element('p', [entry.group, audio].filter(Boolean).join(' · '), 'muted'));
     const actions = element('div', '', 'actions');
-    for (const [label, action] of [['編集', () => openEditor(entry)], ['削除', () => remove(entry)]]) {
+    for (const [label, action] of [
+      ['カード', () => openCards(entry.id)],
+      ['編集', () => openEditor(entry)],
+      ['削除', () => remove(entry)],
+    ]) {
       const button = element('button', label);
       button.type = 'button';
       button.setAttribute('aria-label', label + ' · ' + entry.portuguese);
@@ -90,6 +106,75 @@ function renderEntries() {
     list.append(row);
   }
 }
+
+function renderCardControls() {
+  const active = playbackState === 'loading' || playbackState === 'playing';
+  const paused = playbackState === 'paused';
+  byId('card-play').disabled = cardAnswer.hidden || !cardEntries[cardIndex]?.ptAudio || active;
+  byId('card-play').textContent = paused ? '再開' : '再生';
+  byId('card-pause').disabled = !active;
+  byId('card-stop').disabled = !active && !paused;
+  repetitions.disabled = active || paused;
+}
+
+function revealAnswer(revealed) {
+  cardAnswer.hidden = !revealed;
+  byId('flip-card').setAttribute('aria-expanded', String(revealed));
+  byId('card-hint').textContent = revealed ? 'タッチして答えを隠す' : 'タッチしてポルトガル語を表示';
+  renderCardControls();
+}
+
+function showCard(index) {
+  if (index < 0 || index >= cardEntries.length) return;
+  if (['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
+  cardIndex = index;
+  const entry = cardEntries[index];
+  byId('card-question').textContent = entry.japanese || '日本語訳がありません';
+  cardAnswer.textContent = entry.portuguese;
+  byId('card-status').textContent = entry.ptAudio ? '' : 'ポルトガル語の音声が添付されていません。';
+  byId('card-position').textContent = (index + 1) + ' / ' + cardEntries.length + ' 件';
+  byId('previous-card').disabled = index === 0;
+  byId('next-card').disabled = index === cardEntries.length - 1;
+  revealAnswer(false);
+  byId('flip-card').focus();
+}
+
+function openCards(id) {
+  if (busy || flashcard.open) return;
+  cardEntries = entriesForGroup('list-group');
+  if (!cardEntries.length) return;
+  if (['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
+  flashcard.showModal();
+  showCard(Math.max(0, cardEntries.findIndex(entry => entry.id === id)));
+}
+
+byId('open-cards').addEventListener('click', () => openCards());
+byId('close-card').addEventListener('click', () => flashcard.close());
+flashcard.addEventListener('close', () => {
+  if (['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
+  cardEntries = [];
+});
+byId('previous-card').addEventListener('click', () => showCard(cardIndex - 1));
+byId('next-card').addEventListener('click', () => showCard(cardIndex + 1));
+byId('flip-card').addEventListener('click', () => {
+  if (!cardAnswer.hidden && ['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
+  revealAnswer(cardAnswer.hidden);
+});
+byId('card-play').addEventListener('click', () => {
+  if (playbackState === 'paused') {
+    player.resume();
+    return;
+  }
+  if (!repetitions.reportValidity()) return;
+  const gap = byId('gap');
+  player.start(makeQueue([cardEntries[cardIndex]], {
+    rate: Number(byId('speed').value),
+    repeat: repetitions.valueAsNumber,
+    gap: gap.validity.valid ? gap.valueAsNumber : 1,
+  }));
+});
+byId('card-pause').addEventListener('click', player.pause);
+byId('card-stop').addEventListener('click', player.stop);
 
 function renderReviewCount() {
   const count = entriesForGroup('review-group').filter(entry => entry.ptAudio).length;

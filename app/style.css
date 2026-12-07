@@ -180,3 +180,40 @@ button.primary:disabled { color: #4d6055; background: #dce5db; border-color: #dc
   .workspace { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: start; }
   .transfer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+#flashcard::backdrop { background: var(--paper); }
+.card-face {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 190px;
+  padding: clamp(16px, 5vw, 28px);
+  margin-block: 12px;
+  background: var(--wash);
+  border-color: var(--border);
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.card-face:not(:disabled):hover { background: #e1ebe1; }
+#card-question { font-size: clamp(1.15rem, 4.5vw, 1.55rem); }
+#card-answer { color: var(--deep); font: 500 clamp(1.35rem, 5.5vw, 1.95rem)/1.25 Georgia, serif; }
+#card-hint { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.card-controls { display: grid; grid-template-columns: minmax(5.5rem, .36fr) 1fr; gap: 8px; align-items: end; }
+.card-controls .player-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card-controls .player-actions button { min-height: 44px; }
+.card-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 380px) {
+  .card-controls { grid-template-columns: 1fr; }
+  .card-controls label { max-width: 8rem; }
+}

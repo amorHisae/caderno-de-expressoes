@@ -58,7 +58,10 @@
       <section id="library" class="card library" aria-labelledby="library-title">
         <div class="section-heading">
           <h2 id="library-title">表現ノート <span id="count"></span></h2>
-          <button id="new" class="primary" type="button" disabled>表現を追加</button>
+          <div class="actions">
+            <button id="open-cards" type="button" disabled>単語カード</button>
+            <button id="new" class="primary" type="button" disabled>表現を追加</button>
+          </div>
         </div>
         <div class="fields library-options">
           <label>表示するグループ<select id="list-group"><option value="">すべてのグループ</option></select></label>
@@ -95,6 +98,31 @@
       </div>
     </section>
   </main>
+  <dialog id="flashcard" aria-labelledby="card-title">
+    <div class="section-heading">
+      <h2 id="card-title">単語カード</h2>
+      <button id="close-card" type="button">閉じる</button>
+    </div>
+    <button id="flip-card" class="card-face" type="button" aria-expanded="false" aria-controls="card-answer">
+      <span id="card-question"></span>
+      <span id="card-answer" lang="pt-BR" hidden></span>
+      <span id="card-hint">タッチしてポルトガル語を表示</span>
+    </button>
+    <div class="card-controls">
+      <label>繰り返し（回）<input id="card-repeat" type="number" min="1" max="20" step="1" value="3" required></label>
+      <div class="player-actions">
+        <button id="card-play" class="primary" type="button" disabled>再生</button>
+        <button id="card-pause" type="button" disabled>一時停止</button>
+        <button id="card-stop" type="button" disabled>停止</button>
+      </div>
+    </div>
+    <p id="card-status" class="feedback" role="status"></p>
+    <div class="card-navigation">
+      <button id="previous-card" type="button">前へ</button>
+      <span id="card-position" class="muted" aria-live="polite"></span>
+      <button id="next-card" type="button">次へ</button>
+    </div>
+  </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="entry-form">
       <div class="section-heading"><h2 id="editor-title">表現を追加</h2><button id="cancel" type="button">閉じる</button></div>
