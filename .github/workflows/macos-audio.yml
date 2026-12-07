@@ -22,7 +22,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/caderno-build/Caderno Audio.app"
           plutil -lint "$app/Contents/Info.plist"
-          xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/CadernoAudio"
+          xcrun lipo "$app/Contents/MacOS/CadernoAudio" -verify_arch arm64 x86_64
           cmp tools/generate_audio_pack.py "$app/Contents/Resources/generate_audio_pack.py"
       - uses: actions/upload-artifact@v4
         with:
