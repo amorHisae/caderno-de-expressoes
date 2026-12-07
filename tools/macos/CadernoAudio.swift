@@ -246,7 +246,7 @@ private final class AudioApp: NSObject, NSApplicationDelegate, NSWindowDelegate 
 }
 
 let app = NSApplication.shared
-let delegate = AudioApp()
+private let delegate = AudioApp()
 app.delegate = delegate
 app.setActivationPolicy(.regular)
 app.run()
