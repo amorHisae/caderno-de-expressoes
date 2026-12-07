@@ -2,6 +2,18 @@
 
 アプリから書き出したCSVを使います。列は `portuguese,japanese,group` の順です。
 
+## Caderno Audioで音声を作る
+
+[Mac版Caderno Audio](https://github.com/amorHisae/caderno-de-expressoes/releases/tag/caderno-audio-macos-v1.0.0)を展開して開きます。対応はmacOS 12以降のAppleシリコン・Intel Macです。前回使ったGoogle Cloud CLIとPython、および同じMacでのGoogle Cloud認証を使います。
+
+1. **CSVを選ぶ…** で、音声を作りたい表現のCSVを選びます。
+2. **音声を作成** を押して保存先を確認します。既定の保存先は「ダウンロード」です。
+3. **共有…** でAirDropを選ぶか、**Finderで表示** でファイルを探します。iPhone側で **音声付きファイルを読み込み** を選びます。
+
+Googleの認証が必要な場合は **Googleにログイン…** を押します。音声生成には、画面に表示されるGoogle Cloudプロジェクトを使います。
+
+## ターミナルでMacの標準音声を使う
+
 1. Macで `python3` と、MP3エンコーダー `libmp3lame` を含む `ffmpeg` を使えるようにします。
 2. ターミナルで `say -v '?'` を実行し、ポルトガル語（ブラジル）と日本語の音声名を確認します。
 3. リポジトリのフォルダで次のコマンドを実行します。
