@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#285c48">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a4539">
   <title>Caderno de Expressões</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon.png">
@@ -11,60 +11,88 @@
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <main>
-    <header>
+  <header class="masthead">
+    <div class="frame masthead-content">
       <h1 lang="pt-BR">Caderno de Expressões</h1>
       <p>ブラジルポルトガル語の表現ノート</p>
-    </header>
-    <section aria-labelledby="review-title">
-      <h2 id="review-title">耳で復習</h2>
-      <div class="settings">
-        <label>グループ<select id="review-group"><option value="">すべてのグループ</option></select></label>
-        <label>順番<select id="order"><option value="ordered">登録順</option><option value="random">ランダム</option></select></label>
-        <label>読み上げ言語<select id="languages"><option value="pt">ポルトガル語のみ</option><option value="both">ポルトガル語 → 日本語</option></select></label>
-        <label>再生速度<select id="speed"><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1.0倍</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2.0倍</option></select></label>
-        <label>繰り返し（回）<input id="repeat" type="number" min="1" max="20" step="1" value="1" required></label>
-        <label>音声の間隔（秒）<input id="gap" type="number" min="0" max="10" step="0.5" value="1" required></label>
+    </div>
+  </header>
+  <nav class="navigation" aria-label="アプリ内メニュー">
+    <div class="frame navigation-links">
+      <a href="#review">耳で復習</a>
+      <a href="#library">表現ノート</a>
+      <a href="#transfer">取り込み・書き出し</a>
+    </div>
+  </nav>
+  <main class="frame">
+    <div class="workspace">
+      <section id="review" class="card review" aria-labelledby="review-title">
+        <div class="section-heading">
+          <h2 id="review-title">耳で復習</h2>
+          <p id="review-count" class="muted"></p>
+        </div>
+        <div class="fields">
+          <label>グループ<select id="review-group"><option value="">すべてのグループ</option></select></label>
+          <label>読み上げ言語<select id="languages"><option value="pt">ポルトガル語のみ</option><option value="both">ポルトガル語 → 日本語</option></select></label>
+        </div>
+        <div class="playing">
+          <p id="player-status" role="status">待機中</p>
+          <p id="current-translation" hidden></p>
+        </div>
+        <div class="player-actions">
+          <button id="play" class="primary" type="button" disabled>再生</button>
+          <button id="pause" type="button" disabled>一時停止</button>
+          <button id="stop" type="button" disabled>停止</button>
+        </div>
+        <details id="playback-settings" class="playback-settings">
+          <summary>再生設定</summary>
+          <div class="fields">
+            <label>順番<select id="order"><option value="ordered">登録順</option><option value="random">ランダム</option></select></label>
+            <label>再生速度<select id="speed"><option value="0.5">0.5倍</option><option value="0.75">0.75倍</option><option value="1" selected>1.0倍</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2.0倍</option></select></label>
+            <label>繰り返し（回）<input id="repeat" type="number" min="1" max="20" step="1" value="1" required></label>
+            <label>音声の間隔（秒）<input id="gap" type="number" min="0" max="10" step="0.5" value="1" required></label>
+          </div>
+        </details>
+        <audio id="audio" preload="none"></audio>
+      </section>
+      <section id="library" class="card library" aria-labelledby="library-title">
+        <div class="section-heading">
+          <h2 id="library-title">表現ノート <span id="count"></span></h2>
+          <button id="new" class="primary" type="button" disabled>表現を追加</button>
+        </div>
+        <div class="fields library-options">
+          <label>表示するグループ<select id="list-group"><option value="">すべてのグループ</option></select></label>
+          <label class="check"><input id="show-translation" type="checkbox" checked>日本語訳を表示</label>
+        </div>
+        <p id="library-status" class="feedback" role="status" tabindex="-1"></p>
+        <ul id="entries"></ul>
+        <p id="empty" class="empty muted">表現を追加するか、ファイルを取り込むとここに並びます。</p>
+      </section>
+    </div>
+    <section id="transfer" class="transfer" aria-labelledby="transfer-title">
+      <h2 id="transfer-title">取り込み・書き出し</h2>
+      <div class="transfer-grid">
+        <div class="card transfer-card">
+          <h3>音声付きデータ</h3>
+          <p class="muted">Macで作ったファイルから、表現と音声をまとめて登録します。</p>
+          <div class="actions">
+            <button id="import-pack" class="primary" type="button" disabled>音声付きファイルを読み込み</button>
+            <input id="pack-file" type="file" accept=".json,application/json" hidden>
+          </div>
+          <p id="pack-status" class="feedback" role="status"></p>
+          <a class="sample-link" href="./morning.caderno.json" download>朝の支度のサンプルをダウンロード</a>
+        </div>
+        <div class="card transfer-card">
+          <h3>CSV</h3>
+          <p class="muted">ポルトガル語・日本語訳・グループを読み込み・書き出しできます。MP3は添付した端末に保存されます。</p>
+          <div class="actions">
+            <button id="import" type="button" disabled>読み込み</button>
+            <button id="export" type="button" disabled>書き出し</button>
+            <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+          </div>
+          <p id="csv-status" class="feedback" role="status"></p>
+        </div>
       </div>
-      <div class="playing"><p id="player-status" role="status">待機中</p><p id="current-translation" hidden></p></div>
-      <div class="actions player-actions">
-        <button id="play" class="primary" type="button" disabled>再生</button>
-        <button id="pause" type="button" disabled>一時停止</button>
-        <button id="stop" type="button" disabled>停止</button>
-      </div>
-      <audio id="audio" preload="none"></audio>
-    </section>
-    <section aria-labelledby="library-title">
-      <div class="section-heading">
-        <h2 id="library-title">表現ノート <span id="count"></span></h2>
-        <button id="new" class="primary" type="button" disabled>表現を追加</button>
-      </div>
-      <div class="library-options">
-        <label>表示するグループ<select id="list-group"><option value="">すべてのグループ</option></select></label>
-        <label class="check"><input id="show-translation" type="checkbox" checked>日本語訳を表示</label>
-      </div>
-      <ul id="entries"></ul>
-      <p id="empty" class="muted">表現を保存すると、ここに表示されます。</p>
-    </section>
-    <section aria-labelledby="pack-title">
-      <h2 id="pack-title">音声付きデータ</h2>
-      <p class="muted">表現とMP3を一度に取り込みます。同じ表現の保存済み音声はそのまま使います。</p>
-      <div class="actions">
-        <button id="import-pack" type="button" disabled>音声付きファイルを読み込み</button>
-        <a href="./morning.caderno.json" download>朝の支度のサンプルをダウンロード</a>
-        <input id="pack-file" type="file" accept=".json,application/json" hidden>
-      </div>
-      <p id="pack-status" role="status"></p>
-    </section>
-    <section aria-labelledby="csv-title">
-      <h2 id="csv-title">CSV</h2>
-      <p class="muted">ポルトガル語・日本語訳・グループを読み込み・書き出しできます。MP3は添付した端末のブラウザに保存されます。</p>
-      <div class="actions">
-        <button id="import" type="button" disabled>読み込み</button>
-        <button id="export" type="button" disabled>書き出し</button>
-        <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
-      </div>
-      <p id="library-status" role="status" tabindex="-1"></p>
     </section>
   </main>
   <dialog id="editor" aria-labelledby="editor-title">

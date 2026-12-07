@@ -69,13 +69,13 @@ function renderEntries() {
   list.replaceChildren();
   byId('count').textContent = visible.length + '件';
   byId('empty').hidden = visible.length > 0;
-  byId('empty').textContent = entries.length ? 'このグループに表現がありません。' : '表現を保存すると、ここに表示されます。';
+  byId('empty').textContent = entries.length ? 'このグループに表現がありません。' : '表現を追加するか、ファイルを取り込むとここに並びます。';
   for (const entry of visible) {
     const row = element('li', '', 'entry');
-    const expression = element('p', entry.portuguese);
+    const expression = element('p', entry.portuguese, 'expression');
     expression.lang = 'pt-BR';
     row.append(expression);
-    if (showTranslation.checked && entry.japanese) row.append(element('p', entry.japanese));
+    if (showTranslation.checked && entry.japanese) row.append(element('p', entry.japanese, 'translation'));
     const audio = entry.ptAudio ? (entry.jaAudio ? 'ポルトガル語・日本語 MP3あり' : 'ポルトガル語 MP3あり') : 'ポルトガル語 MP3未添付';
     row.append(element('p', [entry.group, audio].filter(Boolean).join(' · '), 'muted'));
     const actions = element('div', '', 'actions');
@@ -91,9 +91,15 @@ function renderEntries() {
   }
 }
 
+function renderReviewCount() {
+  const count = entriesForGroup('review-group').filter(entry => entry.ptAudio).length;
+  byId('review-count').textContent = '音声付き ' + count + '件';
+}
+
 async function refresh() {
   entries = await readEntries(database);
   updateGroups();
+  renderReviewCount();
   renderEntries();
 }
 
@@ -177,6 +183,7 @@ form.addEventListener('submit', async event => {
   }
 });
 
+byId('review-group').addEventListener('change', renderReviewCount);
 byId('list-group').addEventListener('change', renderEntries);
 showTranslation.addEventListener('change', () => {
   renderEntries();
@@ -187,7 +194,12 @@ byId('play').addEventListener('click', () => {
     player.resume();
     return;
   }
-  if (!byId('repeat').reportValidity() || !byId('gap').reportValidity()) return;
+  const invalid = [byId('repeat'), byId('gap')].find(input => !input.validity.valid);
+  if (invalid) {
+    byId('playback-settings').open = true;
+    invalid.reportValidity();
+    return;
+  }
   player.start(makeQueue(entriesForGroup('review-group'), {
     random: byId('order').value === 'random',
     both: byId('languages').value === 'both',
@@ -207,13 +219,14 @@ csvFile.addEventListener('change', async () => {
   if (!file || busy) return;
   busy = true;
   byId('import').disabled = true;
+  const status = byId('csv-status');
   try {
     const imported = parseCSV(await file.text());
     await saveEntries(database, imported);
     await refresh();
-    report(imported.length + '件の表現を追加しました。');
+    status.textContent = imported.length + '件の表現を追加しました。';
   } catch (error) {
-    report('CSVの読み込みに失敗しました。' + error.message);
+    status.textContent = 'CSVの読み込みに失敗しました。' + error.message;
   } finally {
     byId('import').disabled = false;
     busy = false;
