@@ -1,11 +1,12 @@
 import { openLibrary, readEntries, saveEntries, deleteEntry, createCSV, parseCSV, parseAudioPack, mergeAudioPack } from './data.js';
-import { createPlayer, makeQueue } from './player.js';
+import { createPlayer, makeQueue, shuffle } from './player.js';
 
 const byId = id => document.getElementById(id);
 const editor = byId('editor');
 const flashcard = byId('flashcard');
 const cardAnswer = byId('card-answer');
 const repetitions = byId('card-repeat');
+const cardOrder = byId('card-order');
 const form = byId('entry-form');
 const saveButton = byId('save');
 const playerStatus = byId('player-status');
@@ -124,7 +125,7 @@ function revealAnswer(revealed) {
   renderCardControls();
 }
 
-function showCard(index) {
+function showCard(index, focus = true) {
   if (index < 0 || index >= cardEntries.length) return;
   if (['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
   cardIndex = index;
@@ -136,17 +137,30 @@ function showCard(index) {
   byId('previous-card').disabled = index === 0;
   byId('next-card').disabled = index === cardEntries.length - 1;
   revealAnswer(false);
-  byId('flip-card').focus();
+  if (focus) byId('flip-card').focus();
+}
+
+function setCardOrder(firstId) {
+  cardEntries = [...entriesForGroup('list-group')];
+  if (cardOrder.value !== 'random') {
+    return Math.max(0, cardEntries.findIndex(entry => entry.id === firstId));
+  }
+  shuffle(cardEntries);
+  const first = cardEntries.findIndex(entry => entry.id === firstId);
+  if (first > 0) [cardEntries[0], cardEntries[first]] = [cardEntries[first], cardEntries[0]];
+  return 0;
 }
 
 function openCards(id) {
   if (busy || flashcard.open) return;
-  cardEntries = entriesForGroup('list-group');
+  const first = setCardOrder(id);
   if (!cardEntries.length) return;
   if (['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
   flashcard.showModal();
-  showCard(Math.max(0, cardEntries.findIndex(entry => entry.id === id)));
+  showCard(first);
 }
+
+cardOrder.addEventListener('change', () => showCard(setCardOrder(), false));
 
 byId('open-cards').addEventListener('click', () => openCards());
 byId('close-card').addEventListener('click', () => flashcard.close());

@@ -1,5 +1,5 @@
 const cachePrefix = 'caderno-app-';
-const cacheName = cachePrefix + 'v5';
+const cacheName = cachePrefix + 'v6';
 const shell = ['./', './index.html', './style.css', './app.js', './data.js', './player.js', './manifest.json', './icon.png'];
 const shellURLs = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 

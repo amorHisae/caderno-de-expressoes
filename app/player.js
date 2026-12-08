@@ -18,14 +18,16 @@ function silentAudio(seconds) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+export function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+}
+
 export function makeQueue(entries, settings) {
   const playable = entries.filter(entry => entry.ptAudio);
-  if (settings.random) {
-    for (let i = playable.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [playable[i], playable[j]] = [playable[j], playable[i]];
-    }
-  }
+  if (settings.random) shuffle(playable);
 
   const silence = settings.gap ? silentAudio(settings.gap) : null;
   const queue = [];
