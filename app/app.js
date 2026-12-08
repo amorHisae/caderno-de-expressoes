@@ -1,5 +1,5 @@
 import { openLibrary, readEntries, saveEntries, deleteEntry, createCSV, parseCSV, parseAudioPack, mergeAudioPack } from './data.js';
-import { createPlayer, makeQueue, shuffle } from './player.js';
+import { createPlayer, makeQueue, shuffle } from './player.js?v=6';
 
 const byId = id => document.getElementById(id);
 const editor = byId('editor');
@@ -80,7 +80,6 @@ function renderEntries() {
   const list = byId('entries');
   list.replaceChildren();
   byId('count').textContent = visible.length + '件';
-  byId('open-cards').disabled = !visible.length;
   byId('empty').hidden = visible.length > 0;
   byId('empty').textContent = entries.length ? 'このグループに表現がありません。' : '表現を追加するか、ファイルを取り込むとここに並びます。';
   for (const entry of visible) {
@@ -142,7 +141,7 @@ function showCard(index, focus = true) {
 
 function setCardOrder(firstId) {
   cardEntries = [...entriesForGroup('list-group')];
-  if (cardOrder.value !== 'random') {
+  if (cardOrder?.value !== 'random') {
     return Math.max(0, cardEntries.findIndex(entry => entry.id === firstId));
   }
   shuffle(cardEntries);
@@ -154,13 +153,17 @@ function setCardOrder(firstId) {
 function openCards(id) {
   if (busy || flashcard.open) return;
   const first = setCardOrder(id);
-  if (!cardEntries.length) return;
+  if (!cardEntries.length) {
+    report('この画面にはまだ表現がありません。「取り込み・書き出し」から音声付きファイルかCSVを読み込むと、単語カードを使えます。');
+    byId('library-status').focus();
+    return;
+  }
   if (['loading', 'playing', 'paused'].includes(playbackState)) player.stop();
   flashcard.showModal();
   showCard(first);
 }
 
-cardOrder.addEventListener('change', () => showCard(setCardOrder(), false));
+cardOrder?.addEventListener('change', () => showCard(setCardOrder(), false));
 
 byId('open-cards').addEventListener('click', () => openCards());
 byId('close-card').addEventListener('click', () => flashcard.close());
@@ -371,7 +374,7 @@ async function initialize() {
   try {
     database = await openLibrary();
     await refresh();
-    for (const id of ['new', 'play', 'import', 'export', 'import-pack']) byId(id).disabled = false;
+    for (const id of ['new', 'open-cards', 'play', 'import', 'export', 'import-pack']) byId(id).disabled = false;
   } catch (error) {
     database = undefined;
     report('端末の保存領域を開けませんでした。' + error.message);

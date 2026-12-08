@@ -1,6 +1,6 @@
 const cachePrefix = 'caderno-app-';
-const cacheName = cachePrefix + 'v6';
-const shell = ['./', './index.html', './style.css', './app.js', './data.js', './player.js', './manifest.json', './icon.png'];
+const cacheName = cachePrefix + 'v7';
+const shell = ['./', './index.html', './style.css', './app.js?v=7', './data.js', './player.js?v=6', './manifest.json', './icon.png'];
 const shellURLs = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
