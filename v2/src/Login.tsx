@@ -17,8 +17,11 @@ export function Login() {
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + import.meta.env.BASE_URL },
     });
     setBusy(false);
-    if (error) setMsg("Não foi possível enviar: " + error.message);
-    else setSent(true);
+    if (error) {
+      setMsg(/rate limit/i.test(error.message)
+        ? "Muitos e-mails enviados na última hora. Espere cerca de 1 hora e tente de novo (aperte o botão só uma vez)."
+        : "Não foi possível enviar: " + error.message);
+    } else setSent(true);
   }
 
   async function verify(e: React.FormEvent) {
