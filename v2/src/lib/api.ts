@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { normalizeText } from "../../../supabase/functions/_shared/audio-key.ts";
+import { cacheKey, normalizeText, VOICES } from "../../../supabase/functions/_shared/audio-key.ts";
 import { AUDIO_FIELDS, type Clip, type Expression, type ExpressionInput, type Lang } from "./types";
 
 const BATCH = 20;
@@ -91,4 +91,103 @@ export async function detachAudio(expression: Expression, lang: Lang): Promise<E
 export async function clipUrl(clip: Clip): Promise<string> {
   const data = check(await supabase.storage.from("audio").createSignedUrl(clip.storage_path, 300));
   return data!.signedUrl;
+}
+
+// ---------------------------------------------------------------------------
+// Audio packs: v1 "caderno-audio-v1" files (and v2 backups later)
+
+type PackEntry = {
+  portuguese: string; japanese: string; group: string; note?: string;
+  selected?: boolean; mastery?: Expression["mastery"];
+  ptMp3: string; jaMp3?: string;
+};
+
+function decodeMp3(b64: string): Uint8Array {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const ok = bytes.length > 10 && ((bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0));
+  if (!ok) throw new Error("Um dos áudios do arquivo não é MP3.");
+  return bytes;
+}
+
+export function parseAudioPack(source: string, name: string): PackEntry[] {
+  let pack: { format?: string; entries?: unknown };
+  try { pack = JSON.parse(source.replace(/^﻿/, "")); } catch { throw new Error(`${name}: não é um arquivo JSON.`); }
+  if (!["caderno-audio-v1", "caderno-audio-v2"].includes(pack?.format ?? "") || !Array.isArray(pack.entries)) {
+    throw new Error(`${name}: não é um arquivo de áudio do Caderno.`);
+  }
+  return pack.entries.map((e: Record<string, unknown>, i: number) => {
+    const str = (k: string) => (typeof e[k] === "string" ? (e[k] as string).trim() : "");
+    if (!str("portuguese") || typeof e.ptMp3 !== "string") throw new Error(`${name}: item ${i + 1} sem português ou sem áudio.`);
+    return {
+      portuguese: str("portuguese"), japanese: str("japanese"), group: str("group"), note: str("note"),
+      selected: typeof e.selected === "boolean" ? e.selected : true,
+      mastery: (["new", "again", "learned"].includes(e.mastery as string) ? e.mastery : "new") as Expression["mastery"],
+      ptMp3: e.ptMp3 as string, jaMp3: typeof e.jaMp3 === "string" ? e.jaMp3 : undefined,
+    };
+  });
+}
+
+export type PackSummary = { files: number; lines: number; duplicates: number; added: number; uploaded: number; reused: number };
+
+/**
+ * Imports packs in the given order. Identical lines (Portuguese, Japanese, group) across the packs
+ * become one expression. Each MP3 is stored once under its cache key, so Google never remakes it.
+ */
+export async function importAudioPacks(files: File[], onProgress: (text: string) => void): Promise<PackSummary> {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session!.user.id;
+  const entries: PackEntry[] = [];
+  for (const f of files) entries.push(...parseAudioPack(await f.text(), f.name));
+
+  const seen = new Set<string>();
+  const unique = entries.filter((e) => {
+    const k = JSON.stringify([e.portuguese, e.japanese, e.group]);
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+
+  const summary: PackSummary = { files: files.length, lines: entries.length, duplicates: entries.length - unique.length, added: 0, uploaded: 0, reused: 0 };
+  const clipByKey = new Map<string, string>();
+
+  async function clipFor(lang: Lang, text: string, b64: string): Promise<string> {
+    const key = await cacheKey(lang, VOICES[lang], text);
+    let id = clipByKey.get(key);
+    if (!id) {
+      const found = check(await supabase.from("audio_clips").select("id").eq("cache_key", key).maybeSingle()) as { id: string } | null;
+      if (found) { id = found.id; summary.reused++; }
+      else {
+        const mp3 = decodeMp3(b64);
+        id = crypto.randomUUID();
+        const path = `${userId}/${id}.mp3`;
+        check(await supabase.storage.from("audio").upload(path, new Blob([mp3], { type: "audio/mpeg" }), { contentType: "audio/mpeg", upsert: false }));
+        const inserted = await supabase.from("audio_clips").insert({
+          id, lang, voice: VOICES[lang], text: normalizeText(text), cache_key: key, source: "migrated", storage_path: path, bytes: mp3.byteLength,
+        });
+        if (inserted.error?.code === "23505") {
+          // Stored meanwhile by another import: use that one, drop our copy.
+          await supabase.storage.from("audio").remove([path]);
+          id = (check(await supabase.from("audio_clips").select("id").eq("cache_key", key).single()) as { id: string }).id;
+          summary.reused++;
+        } else {
+          check(inserted);
+          summary.uploaded++;
+        }
+      }
+      clipByKey.set(key, id);
+    }
+    return id;
+  }
+
+  const start = Date.now();
+  for (const [i, e] of unique.entries()) {
+    onProgress(`Importando… ${i + 1}/${unique.length}`);
+    const pt = await clipFor("pt-BR", e.portuguese, e.ptMp3);
+    const ja = e.japanese && e.jaMp3 ? await clipFor("ja-JP", e.japanese, e.jaMp3) : null;
+    check(await supabase.from("expressions").insert({
+      portuguese: e.portuguese, japanese: e.japanese, note: e.note ?? "", group_name: e.group,
+      selected: e.selected, mastery: e.mastery, pt_audio_id: pt, ja_audio_id: ja,
+      sort_key: new Date(start + i).toISOString(),
+    }));
+    summary.added++;
+  }
+  return summary;
 }
