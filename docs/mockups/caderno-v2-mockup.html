@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caderno v2 モックアップ</title>
+<meta name="claude:search" content="ブラジルポルトガル語の単語帳アプリの操作モックアップ。画面表記はポルトガル語。iPhone向けの単語カード画面と、Mac向けの登録・編集画面を切り替えて試せる。カードをタッチして答えを表示し、手動や自動で切り替え、設定シートで範囲や速度を変える。深い緑と黄色の配色のフラッシュカードアプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2ef,#0b1411);--ink:light-dark(#13201b,#e6eee9);--mute:light-dark(#5b6b64,#93a59c);
+--green:#1a4539;--green2:light-dark(#24604f,#2f7a64);--sun:#f4c430;--surf:light-dark(#ffffff,#13221c);
+--line:light-dark(#d6dfda,#25382f);--soft:light-dark(#e3ece7,#1a2c25);--again:light-dark(#c2410c,#fb923c);--ok:light-dark(#15803d,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,"Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+[lang=ja]{font-family:"Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top */
+.top{background:var(--green);color:#fff;padding:10px max(16px,env(safe-area-inset-left)) 0;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px}
+.top h1{margin:0 0 10px;font:700 20px/1.1 Outfit,sans-serif}
+.top h1 small{display:block;font:500 13px "Zen Kaku Gothic New",sans-serif;opacity:.75;margin-top:4px}
+.tabs{display:flex;gap:4px}
+.tabs a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:500;font-size:15px;opacity:.8}
+.tabs a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
+.view{display:none;padding:20px 16px 32px}
+.view.on{display:block}
+.note-line{max-width:1180px;margin:0 auto 12px;color:var(--mute);font-size:13px}
+
+/* phone */
+.stage{display:grid;grid-template-columns:minmax(0,390px) minmax(0,340px);gap:32px;justify-content:center;align-items:start}
+.phone{height:min(800px,calc(100dvh - 140px));min-height:560px;background:var(--surf);border-radius:40px;border:10px solid #0c1512;box-shadow:0 24px 60px -20px #0006;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:8px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.chip{flex:1;display:flex;flex-direction:column;align-items:flex-start;background:var(--soft);border:0;border-radius:12px;padding:6px 12px;text-align:left;min-height:44px;justify-content:center}
+.chip b{font-size:14px;font-weight:700;line-height:1.3}.chip span{font-size:13px;color:var(--mute);line-height:1.3}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surf);display:grid;place-items:center;flex:none}
+.dir{width:auto;padding:0 10px;font:600 14px Outfit,sans-serif}
+.cardzone{overflow-y:auto;padding:18px 20px;overscroll-behavior:contain}
+.face{width:100%;min-height:100%;border:0;background:none;text-align:left;padding:0;display:flex;flex-direction:column;gap:14px;cursor:pointer}
+.tag{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.badge{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.badge.again{color:var(--again)}.badge.learned{color:var(--ok)}
+.q{font-size:28px;line-height:1.35;font-weight:600;margin:0}
+.q[lang=ja]{font-size:26px}
+.ans{border-top:2px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.a1{font-size:22px;line-height:1.4;font-weight:600;margin:0;color:var(--green2)}
+.memo{background:light-dark(#fff8dc,#2a2510);border-radius:12px;padding:10px 12px;font-size:15px;margin:0}
+.memo b{display:block;font:700 12px Outfit,sans-serif;color:var(--mute)}
+.hint{color:var(--mute);font-size:14px;margin-top:auto}
+.empty{color:var(--mute)}
+.dock{border-top:1px solid var(--line);padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:6px;background:var(--surf)}
+.status{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);min-height:20px;gap:8px}
+.eq{display:inline-flex;gap:2px;align-items:end;height:12px;margin-right:6px;vertical-align:-1px}
+.eq i{width:3px;background:var(--green2);border-radius:2px;height:4px}
+.playing .eq i{animation:eq .7s infinite alternate}.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{to{height:12px}}
+@media (prefers-reduced-motion:reduce){.playing .eq i{animation:none;height:9px}}
+.ctrl{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center}
+.play{height:44px;border-radius:12px;border:0;background:var(--green);color:#fff;display:flex;gap:6px;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rate button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-size:14px;font-weight:700}
+.rate .r-again{color:var(--again)}.rate .r-ok{color:var(--ok)}
+.rate button:disabled,.ib:disabled{opacity:.35;cursor:default}
+
+/* sheet */
+.sheet{position:absolute;inset:0;background:#0006;display:none;align-items:flex-end;z-index:3}
+.sheet.on{display:flex}
+.panel{background:var(--surf);width:100%;max-height:86%;overflow-y:auto;border-radius:22px 22px 0 0;padding:6px 18px 22px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:6px auto 10px}
+.panel h2{font-size:17px;margin:0;flex:1}
+.ph{display:flex;align-items:center;gap:8px;position:sticky;top:-6px;background:var(--surf);padding:6px 0 8px;z-index:1}
+.done{border:0;background:var(--green);color:#fff;border-radius:10px;padding:0 16px;height:40px;font-weight:700}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-size:13px;font-weight:700;color:var(--mute);padding:0;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-size:14px;min-height:40px}
+.seg input:checked+span{background:var(--green);color:#fff;border-color:var(--green)}
+.seg input:focus-visible+span{outline:3px solid var(--sun)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.fld select,.fld input{font-size:16px;font-weight:400;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+.count{margin-top:16px;font-size:14px;color:var(--mute)}
+
+/* aside explanation */
+.aside h2{font:700 30px/1.1 "Zen Kaku Gothic New",sans-serif;margin:8px 0 12px}
+.aside ol{padding-left:1.2em;margin:0;display:grid;gap:10px}
+.aside li b{color:var(--green2)}
+
+/* mac */
+.win{max-width:1180px;margin:0 auto;background:var(--surf);border-radius:14px;border:1px solid var(--line);box-shadow:0 20px 50px -24px #0005;overflow:hidden}
+.wbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i+i{background:#febc2e}.dots i+i+i{background:#28c840}
+.wbar p{margin:0 auto;font-size:13px;color:var(--mute)}
+.tool{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
+.tool input,.tool select{font-size:16px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:40px}
+.tool input{flex:1 1 200px}
+.btn{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surf);padding:0 14px;font-size:14px;font-weight:700}
+.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.del{color:var(--again)}
+.wbody{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.list{overflow-x:auto;max-height:640px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:var(--surf);text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr.cur{background:light-dark(#e6f2ec,#173329)}
+td.pt{font-weight:600}
+td.nt{color:var(--mute);max-width:220px}
+td.nw,th{white-space:nowrap}
+.ck{width:20px;height:20px;accent-color:var(--green)}
+.au{font-size:16px;white-space:nowrap;letter-spacing:2px}
+.gen{font-size:12px;color:var(--again);letter-spacing:0}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.bulk .btn{height:34px;font-size:13px}
+.edit{border-left:1px solid var(--line);padding:16px;display:grid;gap:12px;align-content:start}
+.edit h2{margin:0;font-size:17px}
+.edit label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+.edit textarea,.edit input[type=text]{font-size:16px;font-weight:400;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;resize:vertical}
+.edit .files{font-size:13px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px}
+.edit .acts{display:flex;gap:8px;justify-content:space-between}
+.msg{font-size:13px;color:var(--green2);min-height:20px;margin:0}
+
+@media(max-width:800px){
+ .stage{grid-template-columns:minmax(0,1fr)}
+ .aside{order:2}
+ .phone{border-width:0;border-radius:18px;height:calc(100dvh - 150px);min-height:520px}
+ .view#cards{padding:10px 8px 24px}
+ .wbody{grid-template-columns:minmax(0,1fr)}
+ .edit{border-left:0;border-top:1px solid var(--line)}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Caderno de Expressões<small lang="ja">v2 モックアップ（音声は再生の流れだけを再現）</small></h1>
+  <nav class="tabs" aria-label="Telas">
+    <a href="#cards" id="t-cards">Cartões (iPhone)</a>
+    <a href="#edit" id="t-edit">Cadastro (Mac)</a>
+  </nav>
+</header>
+
+<section class="view" id="cards" aria-label="Cartões">
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="bar">
+        <button class="chip" id="range" type="button" aria-label="Mudar o que praticar"><b id="r1"></b><span id="r2"></span></button>
+        <button class="ib dir" id="dir" type="button" aria-label="Inverter a direção do cartão"></button>
+        <button class="ib" id="gear" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+      <div class="cardzone" id="zone"></div>
+      <div class="dock">
+        <div class="status" id="statusRow"><span id="stat"><span class="eq"><i></i><i></i><i></i></span><span id="statTxt">Pronto</span></span><span id="pos"></span></div>
+        <div class="ctrl">
+          <button class="ib" id="prev" type="button" aria-label="Cartão anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="play" id="play" type="button"></button>
+          <button class="ib" id="next" type="button" aria-label="Próximo cartão"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+        <div class="rate" id="rateRow">
+          <button class="r-again" id="again" type="button">De novo</button>
+          <button class="r-ok" id="learned" type="button">Aprendi</button>
+        </div>
+      </div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="panel">
+          <div class="grab"></div>
+          <div class="ph"><h2 id="sheetTitle">Ajustes</h2><button class="done" id="done" type="button">OK</button></div>
+          <fieldset><legend>O que praticar</legend>
+            <div class="row2">
+              <label class="fld">Grupo<select id="s-group"></select></label>
+              <label class="fld">Marcação<select id="s-check"><option value="all">Todas</option><option value="sel">Só marcadas</option></select></label>
+            </div>
+          </fieldset>
+          <fieldset><legend>Nível (escolha um ou mais)</legend><div class="seg" id="s-mastery"></div></fieldset>
+          <fieldset><legend>Direção do cartão</legend><div class="seg" id="s-dir"></div></fieldset>
+          <fieldset><legend>Avanço</legend><div class="seg" id="s-mode"></div></fieldset>
+          <fieldset><legend>Idioma do áudio</legend><div class="seg" id="s-lang"></div></fieldset>
+          <fieldset><legend>Ordem</legend><div class="seg" id="s-order"></div></fieldset>
+          <fieldset><legend>Áudio</legend>
+            <div class="row2">
+              <label class="fld">Velocidade<select id="s-speed"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select></label>
+              <label class="fld">Repetições<input id="s-rep" type="number" min="1" max="20" value="1"></label>
+              <label class="fld">Intervalo (s)<input id="s-gap" type="number" min="0" max="10" step="0.5" value="1"></label>
+              <label class="fld">Tempo para pensar (s)<input id="s-think" type="number" min="0" max="10" step="0.5" value="3"></label>
+            </div>
+          </fieldset>
+          <p class="count" id="s-count"></p>
+        </div>
+      </div>
+    </div>
+    <div class="aside" lang="ja">
+      <h2>練習はこの1画面で</h2>
+      <ol>
+        <li><b>カードをタッチ</b>すると答えとノート（Nota）が開きます。長い文章のときも、上下のボタンは固定されたままです。</li>
+        <li><b>上の枠</b>は練習範囲です。1行目がグループ、2行目が絞り込み条件（チェック・習得度）。タッチするか⚙で設定（Ajustes）を開きます。</li>
+        <li><b>JA→PT／PT→JA</b>のボタンで、カードの向きをすぐ切り替えられます。</li>
+        <li>設定の<b>Avanço：Automático</b>で再生すると、音声に合わせてカードが進みます（今の「耳で復習」の役割）。</li>
+        <li>答えを開いたら<b>De novo（もう一度）／Aprendi（覚えた）</b>で記録し、次のカードへ進みます。</li>
+        <li>習得度の表記：<b>Nova</b>＝未学習、<b>Revisar</b>＝もう一度、<b>Aprendida</b>＝覚えた。</li>
+        <li>「Cadastro」タブで<b>チェックボックス</b>を変えると、「Só marcadas」にしたときの範囲に反映されます。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="edit" aria-label="Cadastro">
+  <p class="note-line" lang="ja">表示している表現はサンプルです。行をクリックすると右側で編集できます。</p>
+  <div class="win">
+    <div class="wbar"><div class="dots"><i></i><i></i><i></i></div><p>Caderno — Cadastro e edição</p></div>
+    <div class="tool">
+      <input id="q" type="search" placeholder="Buscar (português, tradução, nota)" aria-label="Buscar">
+      <select id="f-group" aria-label="Filtrar por grupo"></select>
+      <select id="f-m" aria-label="Filtrar por nível"><option value="">Todos os níveis</option><option value="new">Nova</option><option value="again">Revisar</option><option value="learned">Aprendida</option></select>
+      <button class="btn pri" id="add" type="button">Nova expressão</button>
+      <button class="btn" id="csv" type="button">CSV</button>
+    </div>
+    <div class="bulk">
+      <span id="selInfo"></span>
+      <button class="btn" id="selAll" type="button">Marcar as exibidas</button>
+      <button class="btn" id="selNone" type="button">Desmarcar as exibidas</button>
+    </div>
+    <div class="wbody">
+      <div class="list">
+        <table class="stack">
+          <thead><tr><th>Praticar</th><th>Português</th><th>Japonês</th><th>Nota</th><th>Grupo</th><th>Nível</th><th>Áudio</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <form class="edit" id="form">
+        <h2 id="formTitle">Editar expressão</h2>
+        <label>Português<textarea id="e-pt" rows="2" required></textarea></label>
+        <label>Tradução em japonês<textarea id="e-ja" rows="2" lang="ja"></textarea></label>
+        <label>Nota (só texto, sem áudio)<textarea id="e-note" rows="2" lang="ja" placeholder="Ex.: Tá は Está の口語表現"></textarea></label>
+        <label>Grupo<input id="e-g" type="text" list="glist"><datalist id="glist"></datalist></label>
+        <div class="files" id="e-au"></div>
+        <p class="msg" id="msg" role="status"></p>
+        <div class="acts"><button class="btn del" id="del" type="button">Excluir</button><button class="btn pri" type="submit">Salvar e gerar áudio</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ML={new:'Nova',again:'Revisar',learned:'Aprendida'};
+let nid=1;
+const E=[
+['Tá na hora de sair.','そろそろ出かける時間だ。','Tá は Está の口語表現','朝の支度',1,'again'],
+['Acabei de acordar.','今起きたところです。','acabar de + 不定詞で「〜したばかり」','朝の支度',1,'new'],
+['Já escovou os dentes?','もう歯をみがいた？','','朝の支度',1,'learned'],
+['Não esquece o guarda-chuva.','傘を忘れないでね。','esquecer の命令形は口語では esquece','朝の支度',0,'new'],
+['Um café, por favor.','コーヒーを一杯お願いします。','','カフェ',1,'learned'],
+['Pode ser pra viagem?','持ち帰りにできますか？','pra は para の口語形','カフェ',0,'again'],
+['Eu ia te ligar ontem à noite, mas acabei dormindo no sofá antes de conseguir terminar o trabalho que tinha trazido para casa.','昨日の夜、電話するつもりだったんだけど、家に持ち帰った仕事を終える前にソファで寝ちゃったんだ。','ia + 不定詞で「〜するつもりだった」。acabar + 現在分詞で「結局〜してしまった」。te は você の目的語として口語でよく使う。','日常会話',1,'new'],
+['Que saudade de você!','あなたに会いたかった！','saudade は「懐かしく恋しい気持ち」。一語で訳しにくい','日常会話',1,'again'],
+['Fica à vontade.','楽にしてね。','','日常会話',0,'new'],
+['Tô morrendo de fome.','お腹がぺこぺこ。','Tô は Estou の口語。morrer de 〜で「死ぬほど〜」','日常会話',1,'new'],
+['Não tem problema.','','','日常会話',0,'learned']
+].map(([pt,ja,note,g,sel,m])=>({id:nid++,pt,ja,note,g,sel:!!sel,m,auPt:'ok',auJa:ja?'ok':'none'}));
+
+const S={group:'',check:'all',mastery:['new','again'],dir:'ja',mode:'manual',lang:'pt',order:'ordered',speed:1,rep:1,gap:1,think:3};
+let deck=[],idx=0,open=false,timer=null,running=false;
+
+/* ---------- routing ---------- */
+function route(){const v=location.hash==='#edit'?'edit':'cards';
+ for(const n of ['cards','edit']){$(n).classList.toggle('on',n===v);$('t-'+n).toggleAttribute('aria-current',n===v)}
+ if(v==='cards'){stop();build(true)}else renderRows();}
+addEventListener('hashchange',route);
+
+/* ---------- card logic ---------- */
+const groups=()=>[...new Set(E.map(e=>e.g).filter(Boolean))];
+function inRange(e){return (!S.group||e.g===S.group)&&(S.check==='all'||e.sel)&&S.mastery.includes(e.m)}
+function build(keep){const cur=deck[idx]?.id;deck=E.filter(inRange);
+ if(S.order==='random'){for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}}
+ idx=keep?Math.max(0,deck.findIndex(e=>e.id===cur)):0;open=false;render();}
+function rangeText(){const p=[];if(S.check==='sel')p.push('Só marcadas');
+ p.push(S.mastery.length===3?'Todos os níveis':S.mastery.map(k=>ML[k]).join(', '));
+ return [S.group||'Todos os grupos',p.join(' · ')]}
+function txt(e,l){return l==='pt'?e.pt:(e.ja||'')}
+const NOJA='<span class="empty">(sem tradução)</span>';
+function render(){
+ const [a,b]=rangeText();$('r1').textContent=a;$('r2').textContent=b;
+ $('dir').textContent=S.dir==='ja'?'JA→PT':'PT→JA';
+ const e=deck[idx],z=$('zone');
+ if(!e){z.innerHTML='<p class="empty">Nenhuma expressão neste filtro. Amplie o filtro em Ajustes ou marque expressões no Cadastro.</p>';
+  $('pos').textContent='0 / 0';}
+ else{
+  const q=S.dir,a2=q==='ja'?'pt':'ja',qt=txt(e,q),at=txt(e,a2);
+  z.innerHTML=`<button class="face" id="face" type="button" aria-expanded="${open}">
+   <span class="tag"><span lang="ja">${e.g?esc(e.g):'Sem grupo'}</span> <span class="badge ${e.m}">${ML[e.m]}</span></span>
+   <p class="q" ${q==='ja'?'lang="ja"':''}>${qt?esc(qt):NOJA}</p>
+   ${open?`<div class="ans"><p class="a1" ${a2==='ja'?'lang="ja"':''}>${at?esc(at):NOJA}</p>
+   ${e.note?`<p class="memo"><b>Nota</b><span lang="ja">${esc(e.note)}</span></p>`:''}</div>`:''}
+   <span class="hint">${open?'Toque para esconder a resposta':'Toque para ver a resposta'}</span></button>`;
+  $('face').onclick=()=>{open=!open;render()};
+  $('pos').textContent=(idx+1)+' / '+deck.length;}
+ $('prev').disabled=!e||idx===0;$('next').disabled=!e||idx>=deck.length-1;
+ const canRate=!!e&&open&&S.mode==='manual';$('again').disabled=$('learned').disabled=!canRate;
+ $('rateRow').style.display=S.mode==='manual'?'':'none';
+ $('play').innerHTML=running?'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>Parar':
+  `<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>${S.mode==='auto'?'Tocar no automático':'Ouvir o áudio'}`;
+ $('play').disabled=!e;
+}
+function go(i){stop();idx=Math.min(Math.max(i,0),deck.length-1);open=false;render()}
+$('prev').onclick=()=>go(idx-1);$('next').onclick=()=>go(idx+1);
+$('dir').onclick=()=>{S.dir=S.dir==='ja'?'pt':'ja';stop();open=false;syncSheet();render()};
+function rate(m){const e=deck[idx];if(!e)return;e.m=m;
+ if(idx<deck.length-1){idx++;open=false;render()}else{status('Fim da rodada. Mude o filtro ou recomece.');open=false;render()}}
+$('again').onclick=()=>rate('again');$('learned').onclick=()=>rate('learned');
+
+/* simulated audio */
+const LN={pt:'Português',ja:'Japonês'};
+function status(t,playing){$('statTxt').textContent=t;$('statusRow').classList.toggle('playing',!!playing)}
+function stop(){clearTimeout(timer);timer=null;if(running){running=false;status('Parado');render()}}
+function steps(e){const langs=S.lang==='pt'?['pt']:S.lang==='pt-ja'?['pt','ja']:['ja','pt'];const out=[];let thought=false;
+ for(let r=0;r<S.rep;r++)for(const L of langs){if((L==='ja'&&e.auJa!=='ok'))continue;
+  if(L!==S.dir&&!thought&&out.length){out.push({t:'think'});thought=true}
+  if(out.length&&out.at(-1).t==='play')out.push({t:'gap'});out.push({t:'play',L,r});}
+ if(!out.some(s=>s.t==='play'&&s.L!==S.dir))out.push({t:'think'},{t:'reveal'});
+ return out}
+function runCard(){const e=deck[idx];if(!e)return stop();const list=steps(e);let k=0;
+ const tick=()=>{if(!running)return;if(k>=list.length){
+   if(S.mode==='auto'&&idx<deck.length-1){timer=setTimeout(()=>{idx++;open=false;render();runCard()},S.gap*1000);return}
+   running=false;status(S.mode==='auto'?'Fim do filtro':'Pronto');render();return}
+  const s=list[k++];
+  if(s.t==='play'){if(s.L!==S.dir&&!open){open=true;render()}
+   status(`${LN[s.L]} · ${s.r+1}/${S.rep} · ${S.speed}x`,true);timer=setTimeout(tick,1500/S.speed)}
+  else if(s.t==='gap'){status('Intervalo',false);timer=setTimeout(tick,S.gap*1000)}
+  else if(s.t==='think'){status('Tempo para pensar',false);timer=setTimeout(tick,S.think*1000)}
+  else{open=true;render();timer=setTimeout(tick,1200)}};
+ tick()}
+$('play').onclick=()=>{if(running)return stop();running=true;render();runCard()};
+
+/* ---------- settings sheet ---------- */
+const SEG={'s-mastery':['mastery',[['new','Nova'],['again','Revisar'],['learned','Aprendida']],true],
+ 's-dir':['dir',[['ja','JA→PT'],['pt','PT→JA']]],'s-mode':['mode',[['manual','Manual'],['auto','Automático']]],
+ 's-lang':['lang',[['pt','Só português'],['pt-ja','PT→JA'],['ja-pt','JA→PT']]],'s-order':['order',[['ordered','Ordem de cadastro'],['random','Aleatória']]]};
+for(const [id,[key,opts,multi]] of Object.entries(SEG)){
+ $(id).innerHTML=opts.map(([v,l])=>`<label><input type="${multi?'checkbox':'radio'}" name="${id}" value="${v}"><span>${l}</span></label>`).join('');
+ $(id).onchange=ev=>{const v=ev.target.value;
+  if(multi){const set=new Set(S[key]);ev.target.checked?set.add(v):set.delete(v);if(!set.size){ev.target.checked=true;return}S[key]=[...set]}else S[key]=v;
+  stop();build(key!=='order');updCount()}}
+function syncSheet(){
+ $('s-group').innerHTML='<option value="">Todos os grupos</option>'+groups().map(g=>`<option${g===S.group?' selected':''}>${esc(g)}</option>`).join('');
+ $('s-check').value=S.check;
+ for(const [id,[key,,multi]] of Object.entries(SEG))for(const i of $(id).querySelectorAll('input'))i.checked=multi?S[key].includes(i.value):S[key]===i.value;}
+function updCount(){$('s-count').textContent='Expressões neste filtro: '+E.filter(inRange).length}
+$('s-group').onchange=e=>{S.group=e.target.value;stop();build();updCount()};
+$('s-check').onchange=e=>{S.check=e.target.value;stop();build();updCount()};
+for(const [id,key,min,max] of [['s-rep','rep',1,20],['s-gap','gap',0,10],['s-think','think',0,10]])
+ $(id).onchange=e=>{const v=Math.min(max,Math.max(min,+e.target.value||min));e.target.value=v;S[key]=v};
+$('s-speed').onchange=e=>S.speed=+e.target.value;
+function openSheet(){syncSheet();updCount();$('sheet').classList.add('on');$('done').focus()}
+function closeSheet(){$('sheet').classList.remove('on');$('gear').focus()}
+$('gear').onclick=openSheet;$('range').onclick=openSheet;$('done').onclick=closeSheet;
+$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))closeSheet();
+ if($('cards').classList.contains('on')&&!$('sheet').classList.contains('on')){
+  if(e.key==='ArrowRight')go(idx+1);if(e.key==='ArrowLeft')go(idx-1)}});
+
+/* ---------- editor ---------- */
+let curId=E[0].id;
+function filtered(){const q=$('q').value.trim().toLowerCase(),g=$('f-group').value,m=$('f-m').value;
+ return E.filter(e=>(!g||e.g===g)&&(!m||e.m===m)&&(!q||[e.pt,e.ja,e.note].join(' ').toLowerCase().includes(q)))}
+function flag(s,f){return s==='ok'?f:s==='gen'?`<span class="gen">${f} gerando…</span>`:''}
+function auCell(e){return [flag(e.auPt,'🇧🇷'),flag(e.auJa,'🇯🇵')].filter(Boolean).join(' ')}
+function renderRows(){
+ const g=$('f-group').value;
+ $('f-group').innerHTML='<option value="">Todos os grupos</option>'+groups().map(x=>`<option${x===g?' selected':''}>${esc(x)}</option>`).join('');
+ $('glist').innerHTML=groups().map(x=>`<option value="${esc(x)}">`).join('');
+ const list=filtered();
+ $('rows').innerHTML=list.map(e=>`<tr data-id="${e.id}" class="${e.id===curId?'cur':''}">
+  <td><input class="ck" type="checkbox" data-ck="${e.id}" ${e.sel?'checked':''} aria-label="Praticar"></td>
+  <td class="pt">${esc(e.pt)}</td><td lang="ja">${esc(e.ja)}</td><td class="nt" lang="ja">${esc(e.note)}</td>
+  <td class="nw" lang="ja">${esc(e.g)}</td><td class="nw"><span class="badge ${e.m}">${ML[e.m]}</span></td>
+  <td class="au">${auCell(e)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhuma expressão encontrada</td></tr>';
+ $('selInfo').textContent=`Exibindo ${list.length} · Marcadas para praticar: ${E.filter(e=>e.sel).length}`;}
+$('rows').onclick=ev=>{const ck=ev.target.dataset?.ck;
+ if(ck){const e=E.find(x=>x.id===+ck);e.sel=ev.target.checked;renderRows();return}
+ const tr=ev.target.closest('tr[data-id]');if(tr){curId=+tr.dataset.id;fill();renderRows()}};
+for(const id of ['q','f-group','f-m'])$(id).oninput=renderRows;
+$('selAll').onclick=()=>{filtered().forEach(e=>e.sel=true);renderRows()};
+$('selNone').onclick=()=>{filtered().forEach(e=>e.sel=false);renderRows()};
+function fill(){const e=E.find(x=>x.id===curId);$('msg').textContent='';
+ $('formTitle').textContent=e?'Editar expressão':'Nova expressão';$('del').hidden=!e;
+ $('e-pt').value=e?.pt||'';$('e-ja').value=e?.ja||'';$('e-note').value=e?.note||'';$('e-g').value=e?.g||'';
+ $('e-au').innerHTML=e?`Áudio: ${auCell(e)||'nenhum'}<br>Para anexar um MP3 seu, escolha aqui (omitido no protótipo).`:'Ao salvar, o áudio em português e da tradução é gerado automaticamente.';}
+$('add').onclick=()=>{curId=null;fill();renderRows();$('e-pt').focus()};
+$('csv').onclick=()=>{$('msg').textContent='Importar ou exportar CSV (portuguese,japanese,note,group) por aqui.'};
+$('form').onsubmit=ev=>{ev.preventDefault();const pt=$('e-pt').value.trim();if(!pt){$('msg').textContent='Digite a expressão em português.';return}
+ let e=E.find(x=>x.id===curId);const ja=$('e-ja').value.trim();
+ if(!e){e={id:nid++,sel:true,m:'new',auPt:'none',auJa:'none',pt:'',ja:''};E.push(e);curId=e.id}
+ const ptChanged=e.pt!==pt,jaChanged=e.ja!==ja;
+ Object.assign(e,{pt,ja,note:$('e-note').value.trim(),g:$('e-g').value.trim()});
+ if(ptChanged)e.auPt='gen';if(jaChanged)e.auJa=ja?'gen':'none';
+ $('msg').textContent=ptChanged||jaChanged?'Salvo. Gerando o áudio do texto alterado…':'Salvo. O texto não mudou, o áudio continua o mesmo.';
+ fill();renderRows();
+ setTimeout(()=>{if(e.auPt==='gen')e.auPt='ok';if(e.auJa==='gen')e.auJa='ok';if(curId===e.id){fill();$('msg').textContent='Áudio pronto. Vai sincronizar com o iPhone.'}renderRows()},1600)};
+$('del').onclick=()=>{const i=E.findIndex(x=>x.id===curId);if(i<0)return;E.splice(i,1);curId=E[0]?.id??null;fill();renderRows();$('msg').textContent='Excluída.'};
+
+fill();route();
+}
+</script>
+</body>
+</html>
