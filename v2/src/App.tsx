@@ -3,6 +3,8 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { Login } from "./Login";
 import { EditorScreen } from "./editor/EditorScreen";
+import { CardsScreen } from "./cards/CardsScreen";
+import { local } from "./lib/local";
 
 type View = "cards" | "edit";
 
@@ -35,13 +37,9 @@ export function App() {
           <a href="#cards" aria-current={view === "cards" ? "page" : undefined}>Cartões</a>
           <a href="#edit" aria-current={view === "edit" ? "page" : undefined}>Cadastro</a>
         </nav>
-        <button className="link" type="button" onClick={() => supabase.auth.signOut()}>Sair</button>
+        <button className="link" type="button" onClick={async () => { await local.clear(); await supabase.auth.signOut(); }}>Sair</button>
       </header>
-      {view === "edit" ? (
-        <EditorScreen />
-      ) : (
-        <main className="soon"><p>Os cartões chegam na próxima etapa. Por enquanto, use o Cadastro.</p></main>
-      )}
+      {view === "edit" ? <EditorScreen /> : <CardsScreen />}
     </>
   );
 }

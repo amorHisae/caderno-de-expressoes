@@ -54,9 +54,12 @@ export function EditorScreen() {
     setMsg("");
   }
 
+  const working = useRef(false);
   async function run(task: () => Promise<void>) {
+    if (working.current) return; // one change at a time: a second click or event must not repeat an import
+    working.current = true;
     setBusy(true);
-    try { await task(); } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+    try { await task(); } catch (e) { setMsg((e as Error).message); } finally { working.current = false; setBusy(false); }
   }
 
   async function generate(ids: string[]) {

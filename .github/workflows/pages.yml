@@ -1,0 +1,58 @@
+name: Publish site (v1 kept as is, v2 built)
+
+on:
+  push:
+    branches: [main, v2]
+    paths-ignore:
+      - 'tools/**'
+      - 'supabase/**'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - name: Test and build v2
+        working-directory: v2
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Assemble site
+        run: |
+          mkdir _site
+          # v1, unchanged
+          cp index.html icon.png manifest.json sw.js _site/
+          cp -R app phase01 _site/
+          # v2
+          cp -R v2/dist _site/v2
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}v2/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
