@@ -4,7 +4,7 @@ import { rate, sync, type SyncState } from "../lib/sync";
 import { loadSettings, saveSettings, type CardSettings } from "../lib/settings";
 import { MASTERY_LABEL, type Expression, type Mastery } from "../lib/types";
 import { createPlayer, type PlayerState, type QueueItem } from "../player/player";
-import { buildDeck, cardQueue } from "./deck";
+import { autoQueue, buildDeck, cardQueue } from "./deck";
 import { SettingsSheet } from "./SettingsSheet";
 
 const LANG_NAME = { pt: "Português", ja: "Japonês", gap: "Intervalo", think: "Tempo para pensar" } as const;
@@ -54,6 +54,8 @@ export function CardsScreen() {
     else setDeck((d) => d.filter((id) => all.some((r) => r.id === id)));
   }, [newRound]);
 
+  const deckRef = useRef(deck);
+  deckRef.current = deck;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const runSync = useCallback(() => sync(setSyncState).then(() => reload(settingsRef.current)), [reload]);
@@ -61,7 +63,12 @@ export function CardsScreen() {
   useEffect(() => {
     player.current = createPlayer(audioRef.current!, (state, item, _i, message) => {
       setPlay({ state, item, message });
-      if (item && item.lang === (settingsRef.current.dir === "ja-pt" ? "pt" : "ja")) setOpen(true);
+      if (state === "finished" && settingsRef.current.mode === "auto") setNote("Fim da rodada.");
+      if (!item) return;
+      // Automatic mode: the screen follows the card being played (also while the phone was locked).
+      const at = deckRef.current.indexOf(item.expressionId);
+      if (at >= 0) setIdx((cur) => { if (cur !== at) setOpen(false); return at; });
+      if (item.lang === (settingsRef.current.dir === "ja-pt" ? "pt" : "ja")) setOpen(true);
     }, ARTWORK);
     reload(settingsRef.current).then(runSync);
     const onVisible = () => document.visibilityState === "visible" && runSync();
@@ -82,7 +89,11 @@ export function CardsScreen() {
     else { player.current?.stop(); setOpen(false); }
   }
 
+  const auto = settings.mode === "auto";
+  const active = play.state === "playing" || play.state === "loading" || play.state === "paused";
+
   function go(i: number) {
+    if (auto && active && player.current) { player.current.skip(i > idx ? 1 : -1); return; }
     player.current?.stop();
     started.current = true;
     setIdx(Math.max(0, Math.min(i, deck.length - 1)));
@@ -93,17 +104,33 @@ export function CardsScreen() {
   async function grade(rating: Exclude<Mastery, "new">) {
     if (!card) return;
     started.current = true;
-    player.current?.stop();
+    const keepPlaying = auto && active;
+    if (!keepPlaying) player.current?.stop();
     const review = { expression_id: card.id, rating, direction: settings.dir, reviewed_at: new Date().toISOString() } as const;
     // Move on at once; saving happens behind the scenes.
     setRows((all) => all.map((r) => (r.id === card.id ? { ...r, mastery: rating, last_reviewed_at: review.reviewed_at } : r)));
-    if (idx < deck.length - 1) { setIdx(idx + 1); setOpen(false); setNote(""); }
+    if (keepPlaying) { /* the round goes on by itself */ }
+    else if (idx < deck.length - 1) { setIdx(idx + 1); setOpen(false); setNote(""); }
     else { setOpen(false); setNote("Fim da rodada."); }
     rate(card, review).then(() => sync(setSyncState)).catch((e) => setNote("Não foi possível salvar: " + (e as Error).message));
   }
 
   async function togglePlay() {
     if (!card || !player.current) return;
+    if (auto) {
+      if (play.state === "playing" || play.state === "loading") { player.current.pause(); return; }
+      if (play.state === "paused") { player.current.resume(); return; }
+      started.current = true;
+      setNote("");
+      const cards = deck.slice(idx).map((id) => byId.get(id)!).filter(Boolean);
+      const ids = [...new Set(cards.flatMap((c) => [c.pt_audio_id, c.ja_audio_id]).filter((x): x is string => !!x))];
+      const blobs = await Promise.all(ids.map((id) => local.audio(id)));
+      const audio = new Map<string, Blob>();
+      ids.forEach((id, i) => { if (blobs[i]) audio.set(id, blobs[i]!); });
+      setOpen(false);
+      player.current.start(autoQueue(cards, settings, audio));
+      return;
+    }
     if (play.state === "playing" || play.state === "loading") { player.current.stop(); return; }
     const [pt, ja] = await Promise.all([
       card.pt_audio_id ? local.audio(card.pt_audio_id) : undefined,
@@ -126,7 +153,8 @@ export function CardsScreen() {
   const [r1, r2] = rangeLines(settings);
   const playing = play.state === "playing" || play.state === "loading";
   const text = (e: Expression, l: "pt" | "ja") => (l === "pt" ? e.portuguese : e.japanese);
-  const status = playing && play.item ? `${LANG_NAME[play.item.lang]} · ${settings.speed}x`
+  const status = playing && play.item ? `${LANG_NAME[play.item.lang]}${play.item.lang === "gap" || play.item.lang === "think" ? "" : ` · ${settings.speed}x`}`
+    : play.state === "paused" ? "Pausado"
     : play.message ? play.message
     : note ? note
     : syncState.phase === "syncing" ? syncState.detail
@@ -176,12 +204,12 @@ export function CardsScreen() {
             <span>{deck.length ? `${idx + 1} / ${deck.length}` : "0 / 0"}</span>
           </div>
           <div className="ctrl">
-            <button className="ib" type="button" aria-label="Cartão anterior" disabled={!card || idx === 0} onClick={() => go(idx - 1)}>
+            <button className="ib" type="button" aria-label="Cartão anterior" disabled={!card || (idx === 0 && !(auto && active))} onClick={() => go(idx - 1)}>
               <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
             </button>
             <button className="play" type="button" disabled={!card} onClick={togglePlay}>
-              {playing ? <><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z" fill="currentColor" /></svg>Parar</> :
-                <><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>Ouvir o áudio</>}
+              {playing ? <><svg viewBox="0 0 24 24">{auto ? <path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor" /> : <path d="M7 7h10v10H7z" fill="currentColor" />}</svg>{auto ? "Pausar" : "Parar"}</> :
+                <><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor" /></svg>{!auto ? "Ouvir o áudio" : play.state === "paused" ? "Continuar" : "Reproduzir tudo"}</>}
             </button>
             <button className="ib" type="button" aria-label="Próximo cartão" disabled={!card || idx >= deck.length - 1} onClick={() => go(idx + 1)}>
               <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>

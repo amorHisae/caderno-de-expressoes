@@ -42,3 +42,34 @@ export function cardQueue(e: Expression, s: CardSettings, audio: { pt?: Blob; ja
   }
   return items;
 }
+
+/**
+ * Automatic mode: the whole rest of the round as one queue, so it keeps playing with the phone locked.
+ * Two languages: first language → time to think → second language (repeated, with the gap between repeats).
+ * One language: repeated with the gap. Between cards: time to think (one language) or the gap (two).
+ */
+export function autoQueue(cards: Expression[], s: CardSettings, audio: Map<string, Blob>): QueueItem[] {
+  const items: QueueItem[] = [];
+  const langs = languages(s);
+  const two = langs.length === 2;
+  const gap = s.gap > 0 ? silence(s.gap) : null;
+  const think = s.think > 0 ? silence(s.think) : null;
+  const between = two ? gap : think;
+  for (const e of cards) {
+    const own: QueueItem[] = [];
+    const src = { pt: e.pt_audio_id ? audio.get(e.pt_audio_id) : undefined, ja: e.ja_audio_id ? audio.get(e.ja_audio_id) : undefined };
+    for (let r = 0; r < s.repeat; r++) {
+      langs.forEach((lang, i) => {
+        const source = src[lang];
+        if (!source) return;
+        const pause = i === 1 ? think : gap;
+        if (pause && own.length) own.push({ expressionId: e.id, lang: i === 1 ? "think" : "gap", source: pause, rate: 1, title: e.portuguese });
+        own.push({ expressionId: e.id, lang, source, rate: s.speed, title: e.portuguese });
+      });
+    }
+    if (!own.length) continue;
+    if (between && items.length) items.push({ expressionId: e.id, lang: two ? "gap" : "think", source: between, rate: 1, title: e.portuguese });
+    items.push(...own);
+  }
+  return items;
+}

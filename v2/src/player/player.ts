@@ -103,6 +103,19 @@ export function createPlayer(
     finish("idle");
   }
 
+  /** Jump to the first item of the next (+1) or previous (-1) card. */
+  function skip(delta: 1 | -1) {
+    if (!queue.length) return;
+    const cards: number[] = [];
+    queue.forEach((q, i) => { if (q.lang !== "gap" && q.lang !== "think" && (i === 0 || !cards.length || queue[cards[cards.length - 1]].expressionId !== q.expressionId)) cards.push(i); });
+    const cur = queue[index].expressionId;
+    const pos = cards.findIndex((i) => queue[i].expressionId === cur);
+    const target = cards[pos + delta];
+    if (target === undefined) { if (delta < 0) { index = cards[0]; advance(); } return; }
+    index = target;
+    advance();
+  }
+
   audio.addEventListener("playing", () => { if (!audio.paused && queue.length) update("playing"); });
   audio.addEventListener("pause", () => {
     if (audio.paused && !audio.ended && state === "playing") { generation++; update("paused"); }
@@ -116,7 +129,7 @@ export function createPlayer(
   audio.addEventListener("error", () => { if (audio.error && queue.length) finish("failed", "Não foi possível carregar o áudio."); });
 
   if (media) {
-    for (const [action, handler] of Object.entries({ play: resume, pause, stop })) {
+    for (const [action, handler] of Object.entries({ play: resume, pause, stop, nexttrack: () => skip(1), previoustrack: () => skip(-1) })) {
       try { media.setActionHandler(action as MediaSessionAction, handler); } catch { /* varies by browser */ }
     }
   }
@@ -131,6 +144,7 @@ export function createPlayer(
     pause,
     resume,
     stop,
+    skip,
     get state() { return state; },
   };
 }

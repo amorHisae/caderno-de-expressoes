@@ -90,7 +90,7 @@ export function SettingsSheet({ settings: s, rows, onChange, onClose }: Props) {
           <Seg name="dir" value={s.dir} options={[["ja-pt", "JA→PT"], ["pt-ja", "PT→JA"]]} onPick={(v) => set("dir", v)} />
         </fieldset>
         <fieldset><legend>Avanço</legend>
-          <Seg name="mode" value={s.mode} options={[["manual", "Manual"], ["auto", "Automático (em breve)", true]]} onPick={(v) => set("mode", v)} />
+          <Seg name="mode" value={s.mode} options={[["manual", "Manual"], ["auto", "Automático"]]} onPick={(v) => set("mode", v)} />
         </fieldset>
         <fieldset><legend>Idioma do áudio</legend>
           <Seg name="lang" value={s.lang} options={[["pt", "Só português"], ["pt-ja", "PT→JA"], ["ja-pt", "JA→PT"]]} onPick={(v) => set("lang", v)} />

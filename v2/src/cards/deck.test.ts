@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDeck, cardQueue, inRange } from "./deck";
+import { autoQueue, buildDeck, cardQueue, inRange } from "./deck";
 import { DEFAULTS } from "../lib/settings";
 import type { Expression } from "../lib/types";
 
@@ -41,4 +41,15 @@ describe("card queue", () => {
     const q = cardQueue(row("1"), { ...DEFAULTS, lang: "ja-pt", repeat: 3, gap: 0 }, { pt });
     expect(q.map((i) => i.lang)).toEqual(["pt", "pt", "pt"]);
   });
+});
+
+
+it("auto queue: question → think → answer, gap between cards, missing audio skipped", () => {
+  const mk = (id: string, pt?: string, ja?: string) => ({ id, portuguese: id, pt_audio_id: pt ?? null, ja_audio_id: ja ?? null } as unknown as Expression);
+  const b = new Blob(["x"]);
+  const audio = new Map([["p1", b], ["j1", b], ["p2", b]]);
+  const q = autoQueue([mk("a", "p1", "j1"), mk("b", "p2"), mk("c")], { ...DEFAULTS, lang: "ja-pt", think: 3, gap: 1 }, audio);
+  expect(q.map((i) => i.expressionId + ":" + i.lang)).toEqual(["a:ja", "a:think", "a:pt", "b:gap", "b:pt"]);
+  const one = autoQueue([mk("a", "p1"), mk("b", "p2")], { ...DEFAULTS, lang: "pt", repeat: 2 }, audio);
+  expect(one.map((i) => i.expressionId + ":" + i.lang)).toEqual(["a:pt", "a:gap", "a:pt", "b:think", "b:pt", "b:gap", "b:pt"]);
 });
