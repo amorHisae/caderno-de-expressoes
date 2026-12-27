@@ -118,8 +118,18 @@ export function EditorScreen() {
     const files = [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     const r = await api.importAudioPacks(files, setMsg);
     await refresh();
-    setMsg(`${r.added} expressões importadas de ${r.files} arquivo(s) (${r.lines} linhas, ${r.duplicates} repetidas unidas). ` +
+    setMsg(`${r.added} expressões importadas de ${r.files} arquivo(s) (${r.lines} linhas, ${r.duplicates} já existentes ou repetidas ignoradas). ` +
       `Áudios: ${r.uploaded} guardados, ${r.reused} reaproveitados. Nada foi gerado de novo.`);
+  });
+
+  const backup = () => run(async () => {
+    const blob = await api.exportBackup(setMsg);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `caderno-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setMsg(`Backup salvo: ${rows.length} expressões com áudio. Para restaurar, use “Importar arquivo de áudio”.`);
   });
 
   const exportCSV = () => {
@@ -174,6 +184,7 @@ export function EditorScreen() {
           <button className="btn pri" type="button" onClick={() => pick(null)}>Nova expressão</button>
           <button className="btn" type="button" disabled={busy} onClick={() => csvInput.current?.click()}>Importar CSV</button>
           <button className="btn" type="button" disabled={!rows.length} onClick={exportCSV}>Exportar CSV</button>
+          <button className="btn" type="button" disabled={busy || !rows.length} onClick={backup}>Fazer backup</button>
           <button className="btn" type="button" disabled={busy} onClick={() => packInput.current?.click()}>Importar arquivo de áudio</button>
           <input ref={packInput} type="file" accept=".json,application/json" multiple hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; importPacks(f); }} />
           <input ref={csvInput} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) importCSV(f); }} />

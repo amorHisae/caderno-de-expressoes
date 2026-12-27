@@ -94,12 +94,12 @@ export async function clipUrl(clip: Clip): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Audio packs: v1 "caderno-audio-v1" files (and v2 backups later)
+// Audio packs: v1 "caderno-audio-v1" files and v2 backups ("caderno-audio-v2", same shape plus note/selected/mastery)
 
 type PackEntry = {
   portuguese: string; japanese: string; group: string; note?: string;
   selected?: boolean; mastery?: Expression["mastery"];
-  ptMp3: string; jaMp3?: string;
+  ptMp3?: string; jaMp3?: string;
 };
 
 function decodeMp3(b64: string): Uint8Array {
@@ -117,12 +117,12 @@ export function parseAudioPack(source: string, name: string): PackEntry[] {
   }
   return pack.entries.map((e: Record<string, unknown>, i: number) => {
     const str = (k: string) => (typeof e[k] === "string" ? (e[k] as string).trim() : "");
-    if (!str("portuguese") || typeof e.ptMp3 !== "string") throw new Error(`${name}: item ${i + 1} sem português ou sem áudio.`);
+    if (!str("portuguese") || (pack.format === "caderno-audio-v1" && typeof e.ptMp3 !== "string")) throw new Error(`${name}: item ${i + 1} sem português ou sem áudio.`);
     return {
       portuguese: str("portuguese"), japanese: str("japanese"), group: str("group"), note: str("note"),
       selected: typeof e.selected === "boolean" ? e.selected : true,
       mastery: (["new", "again", "learned"].includes(e.mastery as string) ? e.mastery : "new") as Expression["mastery"],
-      ptMp3: e.ptMp3 as string, jaMp3: typeof e.jaMp3 === "string" ? e.jaMp3 : undefined,
+      ptMp3: typeof e.ptMp3 === "string" ? e.ptMp3 : undefined, jaMp3: typeof e.jaMp3 === "string" ? e.jaMp3 : undefined,
     };
   });
 }
@@ -139,7 +139,9 @@ export async function importAudioPacks(files: File[], onProgress: (text: string)
   const entries: PackEntry[] = [];
   for (const f of files) entries.push(...parseAudioPack(await f.text(), f.name));
 
+  // Lines already in the notebook are skipped, so restoring a backup twice adds nothing.
   const seen = new Set<string>();
+  for (const r of await listExpressions()) seen.add(JSON.stringify([r.portuguese, r.japanese, r.group_name]));
   const unique = entries.filter((e) => {
     const k = JSON.stringify([e.portuguese, e.japanese, e.group]);
     return seen.has(k) ? false : (seen.add(k), true);
@@ -180,7 +182,7 @@ export async function importAudioPacks(files: File[], onProgress: (text: string)
   const start = Date.now();
   for (const [i, e] of unique.entries()) {
     onProgress(`Importando… ${i + 1}/${unique.length}`);
-    const pt = await clipFor("pt-BR", e.portuguese, e.ptMp3);
+    const pt = e.ptMp3 ? await clipFor("pt-BR", e.portuguese, e.ptMp3) : null;
     const ja = e.japanese && e.jaMp3 ? await clipFor("ja-JP", e.japanese, e.jaMp3) : null;
     check(await supabase.from("expressions").insert({
       portuguese: e.portuguese, japanese: e.japanese, note: e.note ?? "", group_name: e.group,
@@ -190,4 +192,31 @@ export async function importAudioPacks(files: File[], onProgress: (text: string)
     summary.added++;
   }
   return summary;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** Everything in one file: texts, notes, levels and the MP3s. "Importar arquivo de áudio" restores it. */
+export async function exportBackup(onProgress: (text: string) => void): Promise<Blob> {
+  const [rows, clips] = await Promise.all([listExpressions(), listClips()]);
+  const mp3 = new Map<string, string>();
+  const needed = [...new Set(rows.flatMap((r) => [r.pt_audio_id, r.ja_audio_id]).filter((x): x is string => !!x))];
+  for (const [i, id] of needed.entries()) {
+    onProgress(`Preparando o backup… ${i + 1}/${needed.length}`);
+    const clip = clips.get(id);
+    if (!clip) continue;
+    const blob = check(await supabase.storage.from("audio").download(clip.storage_path)) as Blob;
+    mp3.set(id, toBase64(new Uint8Array(await blob.arrayBuffer())));
+  }
+  const entries = rows.map((r) => ({
+    portuguese: r.portuguese, japanese: r.japanese, group: r.group_name, note: r.note,
+    selected: r.selected, mastery: r.mastery,
+    ...(r.pt_audio_id && mp3.has(r.pt_audio_id) ? { ptMp3: mp3.get(r.pt_audio_id) } : {}),
+    ...(r.ja_audio_id && mp3.has(r.ja_audio_id) ? { jaMp3: mp3.get(r.ja_audio_id) } : {}),
+  }));
+  return new Blob([JSON.stringify({ format: "caderno-audio-v2", exportedAt: new Date().toISOString(), entries })], { type: "application/json" });
 }
