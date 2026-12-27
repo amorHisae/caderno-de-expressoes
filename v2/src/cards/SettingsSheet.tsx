@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardSettings } from "../lib/settings";
 import { MASTERY_LABEL, type Expression, type Mastery } from "../lib/types";
 import { inRange } from "./deck";
@@ -18,6 +18,16 @@ function Seg<K extends keyof CardSettings>({ name, value, options, onPick }: {
       ))}
     </div>
   );
+}
+
+// Typing is free; the value is checked and saved when leaving the field or pressing Enter.
+function NumField(p: { id: string; min: number; max: number; step?: number; value: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(p.value));
+  useEffect(() => setText(String(p.value)), [p.value]);
+  const commit = () => { const t = text.trim().replace(",", "."); const v = t === "" || !Number.isFinite(Number(t)) ? p.value : clamp(t, p.min, p.max); setText(String(v)); if (v !== p.value) p.onCommit(v); };
+  return <input id={p.id} type="text" inputMode="decimal" value={text}
+    onChange={(e) => setText(e.target.value)} onBlur={commit}
+    onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />;
 }
 
 function clamp(v: string, min: number, max: number) {
@@ -97,13 +107,13 @@ export function SettingsSheet({ settings: s, rows, onChange, onClose }: Props) {
               </select>
             </label>
             <label className="fld">Repetições
-              <input id="s-rep" type="number" min={1} max={20} value={s.repeat} onChange={(e) => set("repeat", clamp(e.target.value, 1, 20))} />
+              <NumField id="s-rep" min={1} max={20} value={s.repeat} onCommit={(v) => set("repeat", v)} />
             </label>
             <label className="fld">Intervalo (s)
-              <input id="s-gap" type="number" min={0} max={10} step={0.5} value={s.gap} onChange={(e) => set("gap", clamp(e.target.value, 0, 10))} />
+              <NumField id="s-gap" min={0} max={10} step={0.5} value={s.gap} onCommit={(v) => set("gap", v)} />
             </label>
             <label className="fld">Tempo para pensar (s)
-              <input id="s-think" type="number" min={0} max={10} step={0.5} value={s.think} onChange={(e) => set("think", clamp(e.target.value, 0, 10))} />
+              <NumField id="s-think" min={0} max={10} step={0.5} value={s.think} onCommit={(v) => set("think", v)} />
             </label>
           </div>
         </fieldset>
